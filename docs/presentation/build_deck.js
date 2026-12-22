@@ -1,1052 +1,659 @@
-// IoTGuard — Turkish presentation generator (pptxgenjs).
-// Every number on the slides comes from results/ (see the speaker notes for the file of each one).
-// Placeholders marked [DONANIM SONUCU] / [FOTOĞRAF] / [DEMO VİDEOSU] are filled in after the hardware day.
+// IoTGuard: Turkish presentation, 10 main slides + 12 backup slides (pptxgenjs).
 //
-//   NODE_PATH=<folder with node_modules: pptxgenjs react react-dom react-icons sharp> node docs/presentation/build_deck.js
+// Visual system
+//   - Every thin vertical line is a counted thing: one MQTT message, 10,000 rows or one record in a hundred.
+//   - The slide background is the type of evidence: white = offline data (A), blue tint = simulation (B),
+//     dark = the physical ESP32 (live demonstration, no measurements).
+//   - Green, amber and red are used for the alarm light only (exception: the scenario burst on the cover).
 //
-// Output: docs/presentation/IoTGuard_sunum.pptx (run from the repository root).
+// Data: deck_data.json (extract_deck_data.py; read from results/ and the recorded session sim_eval_04).
+// Speaker notes of slides 1-10: the quoted lines of konusma_metni_kerem.md / konusma_metni_burak.md.
+//
+//   NODE_PATH=<node_modules with pptxgenjs>  PPTX_SKILL_THEME=<apply_theme.js>  node build_deck.js
+// Output: IoTGuard_sunum.pptx. Fonts: Bahnschrift and Segoe UI (part of Windows 10/11).
 
+const fs = require("fs");
 const path = require("path");
 const pptxgen = require("pptxgenjs");
-const React = require("react");
-const ReactDOMServer = require("react-dom/server");
-const sharp = require("sharp");
-const fa = require("react-icons/fa6");
+const D = JSON.parse(fs.readFileSync(path.join(__dirname, "deck_data.json"), "utf8"));
+const OUT = process.env.DECK_OUT || path.join(__dirname, "IoTGuard_sunum.pptx");
 
-const ROOT = path.resolve(__dirname, "..", "..");
-const OUT = path.join(__dirname, "IoTGuard_sunum.pptx");
-const R = (p) => path.join(ROOT, p);
-
-// ---------- palette (dark SOC theme, same surfaces as the Streamlit dashboard) ----------
-const BG = "0D1117", SURF = "161B22", SURF2 = "1F2630", LINE = "30363D";
-const TXT = "E6EDF3", MUTED = "8B949E", WHITE = "FFFFFF";
-const CYAN = "39C5CF", VIOLET = "A371F7", GREEN = "3FB950", AMBER = "E3B341", RED = "F85149";
-const FIGBG = "191919";
-// series colours = the repository figures / dashboard (identity follows the entity)
-const M_DUMMY = "6E7681", M_DT = "3389E8", M_RF = "E8692A", M_XGB = "00A88A";
-const D_RULE = "3389E8", D_Z = "E8692A", D_IF = "00A88A";
-const MONO = "Courier New";
-
+const HEX = { ink: "141A26", white: "FFFFFF", tint: "DEE6F5", muted: "4C566A", blue: "1D3FD8", grey: "98A2B5", pale: "AFC0F2", red: "D62F21", amber: "EFA100", green: "1C9C59" };
 const THEME = {
-  name: "IoTGuard Dark",
-  headFontFace: "Calibri",
-  bodyFontFace: "Calibri",
-  colors: {
-    dk1: TXT, lt1: BG, dk2: "C9D1D9", lt2: SURF,
-    accent1: CYAN, accent2: VIOLET, accent3: GREEN, accent4: AMBER, accent5: RED, accent6: M_RF,
-    hlink: "58A6FF", folHlink: VIOLET,
-  },
+  name: "IoTGuard Mesaj Izi", headFontFace: "Bahnschrift", bodyFontFace: "Segoe UI",
+  colors: { dk1: HEX.ink, lt1: HEX.white, dk2: HEX.muted, lt2: HEX.tint, accent1: HEX.blue, accent2: HEX.grey, accent3: HEX.pale, accent4: HEX.red, accent5: HEX.amber, accent6: HEX.green, hlink: HEX.blue, folHlink: HEX.muted },
 };
+const W = 13.333, L = 0.7, RX = 12.633;
+const nf = (x, d = 0) => Number(x).toLocaleString("tr-TR", { minimumFractionDigits: d, maximumFractionDigits: d });
 
-// ---------- icons ----------
-async function icon(name, color, size = 256) {
-  const Comp = fa[name];
-  if (!Comp) throw new Error("missing icon " + name);
-  const svg = ReactDOMServer.renderToStaticMarkup(React.createElement(Comp, { color: "#" + color, size: String(size) }));
-  const buf = await sharp(Buffer.from(svg)).resize(size, size).png().toBuffer();
-  return "image/png;base64," + buf.toString("base64");
+// ---------- notes from the speaking scripts
+const NOTES = {};
+for (const [who, f] of [["KEREM", "konusma_metni_kerem.md"], ["BURAK", "konusma_metni_burak.md"]]) {
+  const t = fs.readFileSync(path.join(__dirname, f), "utf8").replace(/\r/g, "");
+  for (const part of t.split(/^## /m).slice(1)) {
+    const m = part.match(/^Slayt (\d+):.*?\((\d:\d\d)/); if (!m) continue;
+    const body = part.split(/^---$/m)[0].split("\n").filter((l) => l.startsWith(">")).map((l) => l.slice(1).trim());
+    const text = body.join("\n").split(/\n\n+/).map((p) => p.replace(/\n/g, " ").replace(/\*\*/g, "")).join("\n\n").trim();
+    if (text) NOTES[m[1]] = `[${m[1] === "10" ? "BİRLİKTE" : who}, ${m[2]}]\n${text}`;
+  }
 }
 
 (async () => {
   const pres = new pptxgen();
-  pres.layout = "LAYOUT_WIDE"; // 13.333 x 7.5 in
+  const C = pres.SchemeColor, S = pres.shapes;
+  const INK = C.text1, WHITE = C.background1, TINT = C.background2, MUTED = C.text2, BLUE = C.accent1, GREY = C.accent2, PALE = C.accent3, RED = C.accent4, AMBER = C.accent5, GREEN = C.accent6;
+  const HEAD = "+mj-lt";
+  pres.layout = "LAYOUT_WIDE";
   pres.author = "Kerem Yılmaz, Muhammet Burak Asarcıklı";
-  pres.title = "IoTGuard — IoT Ağlarında Saldırı ve Anomali Tespiti";
-  pres.subject = "IoT dersi projesi sunumu";
+  pres.title = "IoTGuard: IoT ağlarında saldırı ve anomali tespiti";
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
 
-  // ---------- layouts ----------
+  // ---------- layouts: one per type of evidence + cover
+  const layout = (title, bg, fg) => pres.defineSlideMaster({
+    title, background: { color: bg }, margin: [0.5, 0.7, 0.6, 0.7],
+    objects: [{ placeholder: { options: { name: "title", type: "title", x: L, y: 0.45, w: 10.3, h: 1.0, fontSize: 32, bold: true, color: fg, valign: "top", align: "left", margin: 0 }, text: "" } }],
+    slideNumber: { x: 12.03, y: 7.0, w: 0.6, h: 0.28, fontSize: 12, color: fg === INK ? MUTED : GREY, align: "right", margin: 0 },
+  });
+  layout("A - Cevrimdisi veri", WHITE, INK);
+  layout("B - Simulasyon", TINT, INK);
+  layout("B - Fiziksel cihaz", INK, WHITE);
   pres.defineSlideMaster({
-    title: "IG_TITLE",
-    background: { color: BG },
-    objects: [
-      { placeholder: { options: { name: "title", type: "title", x: 0.8, y: 1.95, w: 8.2, h: 1.35, fontSize: 66, bold: true, color: WHITE, valign: "bottom", align: "left", margin: 0 }, text: "" } },
-    ],
+    title: "Kapak", background: { color: WHITE },
+    objects: [{ placeholder: { options: { name: "title", type: "title", x: L, y: 4.15, w: 7.6, h: 1.25, fontSize: 80, bold: true, color: INK, valign: "middle", align: "left", margin: 0 }, text: "" } }],
   });
-  pres.defineSlideMaster({
-    title: "IG_CONTENT",
-    background: { color: BG },
-    margin: [0.5, 0.6, 0.6, 0.6],
-    objects: [
-      { placeholder: { options: { name: "title", type: "title", x: 0.6, y: 0.72, w: 12.13, h: 0.78, fontSize: 32, bold: true, color: WHITE, valign: "middle", align: "left", margin: 0 }, text: "" } },
-      { text: { text: "IoTGuard · Kerem Yılmaz & Muhammet Burak Asarcıklı", options: { x: 0.6, y: 7.02, w: 8, h: 0.3, fontSize: 10, color: MUTED, margin: 0 } } },
-    ],
-    slideNumber: { x: 12.23, y: 7.02, w: 0.5, h: 0.3, fontSize: 10, color: MUTED, align: "right" },
-  });
+  const KIND = {
+    A: { m: "A - Cevrimdisi veri", big: "A", small: "çevrimdışı veri", c: BLUE },
+    S: { m: "B - Simulasyon", big: "B", small: "simülasyon", c: BLUE },
+    H: { m: "B - Fiziksel cihaz", big: "B", small: "gerçek cihaz", c: WHITE },
+    N: { m: "A - Cevrimdisi veri" },
+  };
 
-  // ---------- icon cache ----------
-  const I = {};
-  const need = {
-    shield: ["FaShieldHalved", CYAN], secret: ["FaUserSecret", CYAN], chip: ["FaMicrochip", CYAN], chart: ["FaChartLine", CYAN],
-    db: ["FaDatabase", VIOLET], net: ["FaNetworkWired", VIOLET], layers: ["FaLayerGroup", VIOLET], scale: ["FaScaleBalanced", VIOLET],
-    gauge: ["FaGaugeHigh", CYAN], weight: ["FaWeightHanging", CYAN], route: ["FaRoute", CYAN], wave: ["FaWaveSquare", CYAN],
-    eye: ["FaEye", AMBER], ban: ["FaBan", AMBER], lock: ["FaLock", GREEN], copy: ["FaCopy", VIOLET], banV: ["FaBan", VIOLET],
-    search: ["FaMagnifyingGlass", VIOLET], clock: ["FaClock", VIOLET], tags: ["FaTags", VIOLET], filter: ["FaFilter", VIOLET],
-    flask: ["FaFlask", VIOLET], scaleV: ["FaScaleBalanced", VIOLET], desktop: ["FaDesktop", CYAN], server: ["FaServer", CYAN],
-    dbC: ["FaDatabase", CYAN], chartC: ["FaChartLine", CYAN], usb: ["FaUsb", CYAN], video: ["FaVideo", MUTED], camera: ["FaCamera", MUTED],
-    check: ["FaCheck", GREEN], hourglass: ["FaHourglassHalf", AMBER], tempC: ["FaTemperatureHalf", CYAN], lightbulb: ["FaLightbulb", AMBER],
-    userShield: ["FaUserShield", CYAN], codeBranch: ["FaCodeBranch", CYAN], flaskC: ["FaFlask", CYAN], warn: ["FaTriangleExclamation", AMBER],
+  // ---------- helpers
+  const T = (s, text, x, y, w, h, o = {}) => s.addText(text, { isTextBox: true, margin: 0, fontSize: 16, color: INK, valign: "top", x, y, w, h, ...o });
+  const poly = (s, pts, x, y, w, h, line, name) => s.addShape(S.CUSTOM_GEOMETRY, { x, y, w, h, points: pts, line, objectName: name });
+  // vertical lines at absolute x positions; h may be a function (index -> height), base = bottom aligned
+  const ticks = (s, xs, y, h, color, width, name = "Çizgiler", hf) => {
+    if (!xs.length) return;
+    const x0 = Math.min(...xs), w = Math.max(0.01, Math.max(...xs) - x0);
+    const pts = [];
+    xs.forEach((x, i) => { const hh = hf ? hf(i) : h; pts.push({ x: x - x0, y: h - hh, moveTo: true }, { x: x - x0, y: h }); });
+    poly(s, pts, x0, y, w, h, { color, width }, name);
   };
-  for (const [k, [n, c]] of Object.entries(need)) I[k] = await icon(n, c);
-
-  // ---------- helpers ----------
-  const T = (s, text, o) => s.addText(text, Object.assign({ isTextBox: true, margin: 0, fontSize: 14, color: TXT, valign: "top" }, o));
-  const card = (s, x, y, w, h, o = {}) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, {
-    x, y, w, h, rectRadius: 0.08, fill: { color: o.fill || SURF, transparency: o.transparency || 0 },
-    line: { color: o.line || LINE, width: o.lineW || 0.75, dashType: o.dash || "solid" }, objectName: o.name,
-  });
-  const dot = (s, x, y, d, color, glow = false, transparency = 0) => s.addShape(pres.shapes.OVAL, {
-    x, y, w: d, h: d, fill: { color, transparency }, line: { color, width: 0.5, transparency },
-    shadow: glow ? { type: "outer", color, blur: Math.round(d * 18), offset: 0, angle: 90, opacity: 0.65 } : undefined,
-  });
-  const tag = (s, label, color) => {
-    dot(s, 0.6, 0.445, 0.13, color);
-    T(s, label, { x: 0.83, y: 0.36, w: 9, h: 0.3, fontSize: 12, bold: true, color: MUTED, fontFace: MONO, charSpacing: 1, valign: "middle" });
-  };
-  const iconIn = (s, data, x, y, d, ring) => {
-    s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: ring, transparency: 82 }, line: { color: ring, width: 0.75, transparency: 50 } });
-    s.addImage({ data, x: x + d * 0.24, y: y + d * 0.24, w: d * 0.52, h: d * 0.52 });
-  };
-  const arrow = (s, x, y, w, h, o = {}) => s.addShape(pres.shapes.LINE, {
-    x, y, w, h, flipV: !!o.flipV, line: { color: o.color || MUTED, width: o.width || 1.5, endArrowType: "triangle", dashType: o.dash || "solid" },
-  });
-  const content = (title, section, tagLabel, tagColor) => {
-    const s = pres.addSlide({ masterName: "IG_CONTENT", sectionTitle: section });
+  const hline = (s, x, y, w, color = GREY, width = 0.75, dash = "solid") => s.addShape(S.LINE, { x, y, w, h: 0, line: { color, width, dashType: dash } });
+  const vline = (s, x, y, h, color = GREY, width = 0.75, dash = "solid") => s.addShape(S.LINE, { x, y, w: 0, h, line: { color, width, dashType: dash } });
+  const rect = (s, x, y, w, h, color, name) => s.addShape(S.RECTANGLE, { x, y, w, h, fill: { color }, objectName: name });
+  const dot = (s, cx, cy, d, color, hollow) => s.addShape(S.OVAL, { x: cx - d / 2, y: cy - d / 2, w: d, h: d, fill: { color: hollow || color }, line: { color, width: 1.5 } });
+  let n = 0;
+  const slide = (kind, title, section, label) => {
+    n += 1;
+    const k = KIND[kind], s = pres.addSlide({ masterName: k.m, sectionTitle: section });
     s.addText(title, { placeholder: "title" });
-    tag(s, tagLabel, tagColor);
+    if (k.big) {
+      T(s, k.big, 11.2, 0.3, RX - 11.2, 0.72, { fontSize: 44, bold: true, fontFace: HEAD, color: k.c, align: "right", valign: "middle" });
+      T(s, label || k.small, 10.4, 1.0, RX - 10.4, 0.28, { fontSize: 13, color: kind === "H" ? WHITE : MUTED, align: "right" });
+    }
+    if (n <= 10) { // ten lines, one per main slide
+      const xs = [...Array(10).keys()].map((i) => L + i * 0.11);
+      ticks(s, xs.filter((_, i) => i !== n - 1), 7.06, 0.14, GREY, 1.25, "Sunum ilerlemesi");
+      ticks(s, [xs[n - 1]], 6.98, 0.22, k.c || BLUE, 2.5, "Bu slayt");
+      s.addNotes(NOTES[n]);
+    } else T(s, "yedek slayt", L, 7.0, 3, 0.28, { fontSize: 12, color: kind === "H" ? GREY : MUTED });
     return s;
   };
-  const chartBase = (title) => ({
-    chartArea: { fill: { color: SURF } }, plotArea: { fill: { color: SURF } },
-    showTitle: true, title, titleColor: TXT, titleFontSize: 14, titleFontFace: "+mn-lt",
-    catAxisLabelColor: TXT, valAxisLabelColor: MUTED, catAxisLabelFontSize: 13, valAxisLabelFontSize: 12,
-    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt",
-    catAxisLineShow: true, catAxisLineColor: LINE, valAxisLineShow: false,
-    valGridLine: { color: LINE, size: 0.75 }, catGridLine: { style: "none" },
-    showValue: true, dataLabelColor: TXT, dataLabelFontSize: 12, dataLabelFontFace: "+mn-lt",
-    showLegend: true, legendPos: "t", legendColor: TXT, legendFontSize: 13, legendFontFace: "+mn-lt",
-  });
-  const TOTAL = "Toplam ~22–25 dk + 3 dk demo. ";
+  const source = (s, text, o = {}) => T(s, text, 2.1, 7.0, 9.6, 0.28, { fontSize: 12, color: MUTED, ...o });
+  const chart = {
+    catAxisLabelFontFace: "+mn-lt", valAxisLabelFontFace: "+mn-lt", dataLabelFontFace: "+mn-lt", legendFontFace: "+mn-lt",
+    catAxisLabelColor: INK, catAxisLabelFontSize: 15, dataLabelColor: INK, dataLabelFontSize: 14, legendColor: INK, legendFontSize: 14,
+    valAxisHidden: true, valAxisLineShow: false, catAxisLineShow: false, valGridLine: { style: "none" }, catGridLine: { style: "none" }, showValue: true,
+  };
+  const DEV = ["sim01", "sim02", "sim03"];
+  const met = (sch, model, fs = "F1_no_window_count") => D.metrics.find((m) => m.scheme === sch && m.model === model && m.feature_set === fs);
+  const cat = (model, c, sch = "S2_capture") => D.category.find((r) => r.scheme === sch && r.model === model && r.category === c);
+  const win = (scope, det) => D.window.find((r) => r.scope === scope && r.detector === det);
+  const pol = (p, m = "live") => D.policy.find((r) => r.policy === p && r.mode === m);
+  const SCN = { high_rate: "Çok sık mesaj", large_payload: "Çok büyük mesaj", unexpected_topic: "İzinsiz konu", irregular_interval: "Düzensiz aralık" };
+  const DET = [["rule_allowlist", "Konu kuralı"], ["baseline_zscore", "z-skoru"], ["isolation_forest", "Isolation Forest"]];
 
-  // =====================================================================================
-  // 1 — Title
-  // =====================================================================================
+  // full-bleed raster of three devices
+  const raster = (s, rows, a, b, burst) => {
+    const X = (t) => ((t - a) / (b - a)) * W;
+    DEV.forEach((d, i) => {
+      const y = 0.62 + i * 1.12, r = rows.filter((m) => m[1] === d && m[0] > a + 0.05 && m[0] < b - 0.05);
+      const inB = (m) => burst && d === burst.dev && m[0] >= burst.start && m[0] <= burst.end;
+      ticks(s, r.filter((m) => !inB(m)).map((m) => X(m[0])), y, 0.82, INK, 1.5, `Cihaz ${i + 1} mesajları`);
+      if (burst && d === burst.dev) ticks(s, r.filter(inB).map((m) => X(m[0])), y, 0.82, RED, 1, "Sık mesaj senaryosu");
+    });
+  };
+
+  // ===================================================================== 1 Kapak
+  pres.addSection({ title: "Giriş" });
   {
-    pres.addSection({ title: "Giriş" });
-    const s = pres.addSlide({ masterName: "IG_TITLE", sectionTitle: "Giriş" });
-    T(s, "DERS PROJESİ · ARALIK 2026", { x: 0.8, y: 1.45, w: 8, h: 0.35, fontSize: 14, bold: true, color: CYAN, fontFace: MONO, charSpacing: 2 });
+    n = 1;
+    const s = pres.addSlide({ masterName: "Kapak", sectionTitle: "Giriş" });
+    const iv = D.intervals[0];
+    raster(s, D.raster, 44, 82, iv);
+    T(s, "Her çizgi bir MQTT mesajı. Üç sanal cihazdan ilki 20 saniye boyunca çok sık mesaj gönderiyor (simülasyon kaydı).", L, 3.84, 11.9, 0.32, { fontSize: 14, color: MUTED });
     s.addText("IoTGuard", { placeholder: "title" });
-    T(s, "IoT Ağlarında Saldırı ve Anomali Tespiti", { x: 0.8, y: 3.4, w: 8.4, h: 0.6, fontSize: 30, color: TXT });
-    T(s, "Çevrimdışı NIDS (CICIoT2023)  ·  Canlı MQTT davranışsal izleme  ·  Tek ESP32 ile donanım deneyi",
-      { x: 0.8, y: 4.08, w: 8.4, h: 0.4, fontSize: 17, color: MUTED });
-    // authors: name + student number, two columns
-    [["Kerem Yılmaz", "23120205035"], ["Muhammet Burak Asarcıklı", "23120205038"]].forEach(([n, id], i) => {
-      const x = 0.8 + i * 3.6;
-      T(s, n, { x, y: 4.85, w: i ? 4.8 : 3.4, h: 0.42, fontSize: 20, bold: true, color: WHITE });
-      T(s, "Öğrenci no: " + id, { x, y: 5.3, w: 3.4, h: 0.34, fontSize: 16, color: TXT });
+    T(s, "IoT ağlarında saldırı ve anomali tespiti", L, 5.42, 7.4, 0.5, { fontSize: 25, color: INK });
+    T(s, "İstanbul Medeniyet Üniversitesi, Bilgisayar Mühendisliği\nNesnelerin İnterneti dersi, Aralık 2026", L, 6.2, 7.4, 0.7, { fontSize: 15, color: MUTED });
+    [["Kerem Yılmaz", "23120205035"], ["Muhammet Burak Asarcıklı", "23120205038"]].forEach(([a, b], i) => {
+      T(s, a, 8.75, 4.55 + i * 0.98, 3.9, 0.4, { fontSize: 21, bold: true, fontFace: HEAD });
+      T(s, b, 8.75, 4.95 + i * 0.98, 3.9, 0.32, { fontSize: 15, color: MUTED });
     });
-    T(s, "İstanbul Medeniyet Üniversitesi  ·  Bilgisayar Mühendisliği", { x: 0.8, y: 5.95, w: 8.4, h: 0.38, fontSize: 17, bold: true, color: TXT });
-    T(s, "Ders: Nesnelerin İnterneti (IoT)", { x: 0.8, y: 6.36, w: 8.4, h: 0.35, fontSize: 15, color: MUTED });
-    // alarm panel motif
-    card(s, 9.85, 1.2, 2.3, 5.0, { fill: SURF, name: "Alarm paneli" });
-    dot(s, 10.4, 1.65, 1.2, GREEN, true);
-    dot(s, 10.4, 3.1, 1.2, AMBER, false, 78);
-    dot(s, 10.4, 4.55, 1.2, RED, false, 78);
-    T(s, "yeşil · sarı · kırmızı", { x: 9.85, y: 6.3, w: 2.3, h: 0.3, fontSize: 12, color: MUTED, align: "center" });
-    s.addNotes(
-      "[KEREM · ~0:30] " + TOTAL +
-      "Kendimizi tanıtıyoruz: İstanbul Medeniyet Üniversitesi Bilgisayar Mühendisliği'nden Kerem Yılmaz ve Muhammet Burak Asarcıklı; bu, Nesnelerin İnterneti dersi projemiz. Proje iki ayrı deneyden oluşuyor: " +
-      "CICIoT2023 veri setinde çevrimdışı saldırı tespiti ve kendi MQTT test ortamımızda canlı davranışsal izleme. " +
-      "Sağdaki üç ışık sunum boyunca göreceğiniz alarm göstergesini (dashboard'daki sanal alarm) temsil ediyor: yeşil normal, sarı uyarı, kırmızı alarm. " +
-      "En baştan söylüyorum: iki deneyin sonuçlarını birbirine karıştırmıyoruz; bu sunumun ana mesajlarından biri.");
+    s.addNotes(NOTES[1]);
   }
 
-  // =====================================================================================
-  // 2 — Agenda
-  // =====================================================================================
+  // ===================================================================== 2 Neden ve nasıl
   {
-    const s = content("Sunum akışı", "Giriş", "GİRİŞ", TXT);
-    const items = [
-      ["01", "Problem ve arka plan", "IoT tehditleri, MQTT, iki araştırma sorusu, ilgili çalışmalar", "Kerem · Burak", CYAN],
-      ["02", "Deney A — CICIoT2023", "Sızıntıya dikkat eden veri hattı, iki bölme stratejisi, dört model", "Burak", VIOLET],
-      ["03", "Deney B — MQTT test ortamı", "Mimari, üç dedektör, hibrit alarm politikası, simülasyon sonuçları", "Kerem", CYAN],
-      ["04", "Demo, donanım, sonuç", "Canlı dashboard demosu, tek ESP32 kurulumu, sınırlılıklar", "Burak · Kerem", GREEN],
+    const s = slide("N", "Cihazı koruyamıyorsak trafiğini izleriz", "Giriş");
+    T(s, "Birçok IoT cihazı zayıf parolayla geliyor, düzenli güncellenmiyor ve güvenlik yazılımı çalıştıramıyor. Mirai, bu cihazları büyük DDoS saldırılarında kullandı [Kolias2017].", L, 1.15, 11.2, 0.75, { fontSize: 18, color: MUTED });
+    const top = 2.2, bot = 6.15, mid = W / 2;
+    rect(s, mid, top, mid, bot - top, TINT, "B deneyi zemini");
+    hline(s, 0, top, mid, GREY, 0.75); hline(s, 0, bot, mid, GREY, 0.75);
+    const col = [
+      [L, "A", "Etiketli örneklerden öğrenen bir model, saldırıyı normal trafikten ayırabilir mi?", ["Hazır laboratuvar kaydı: CICIoT2023", "Ağ paketlerinin özeti", "Etiketli normal trafik ve saldırı"]],
+      [mid + 0.5, "B", "Yalnızca normal trafiği gören bir sistem, sapmayı canlı olarak fark edebilir mi?", ["Kendi ürettiğimiz MQTT trafiği", "Broker’a ulaşan mesajlar", "Yalnızca normal trafik"]],
     ];
-    const w = (12.13 - 3 * 0.3) / 4;
-    items.forEach(([n, h, d, who, c], i) => {
-      const x = 0.6 + i * (w + 0.3), y = 1.85;
-      card(s, x, y, w, 4.6, { name: "Bölüm " + n });
-      T(s, n, { x: x + 0.3, y: y + 0.3, w: 1.5, h: 0.8, fontSize: 44, bold: true, color: c });
-      T(s, h, { x: x + 0.3, y: y + 1.25, w: w - 0.6, h: 0.9, fontSize: 20, bold: true, color: WHITE });
-      T(s, d, { x: x + 0.3, y: y + 2.2, w: w - 0.6, h: 1.4, fontSize: 15, color: MUTED });
-      dot(s, x + 0.3, y + 3.98, 0.14, c);
-      T(s, who, { x: x + 0.52, y: y + 3.88, w: w - 0.8, h: 0.34, fontSize: 14, bold: true, color: TXT, valign: "middle" });
-    });
-    s.addNotes(
-      "[KEREM · ~0:40] Dört bölümden geçeceğiz. Önce problemi ve neden iki ayrı deney yaptığımızı anlatıyorum. " +
-      "Sonra Burak Deney A'yı, yani CICIoT2023 üzerindeki çevrimdışı çalışmayı sunacak. Ardından ben Deney B'yi, kendi MQTT test ortamımızı " +
-      "ve hibrit alarm politikasını anlatacağım. Son bölümde canlı demo, fiziksel donanım kurulumu ve sınırlılıklar var.");
-  }
-
-  // =====================================================================================
-  // 3 — Problem & research questions
-  // =====================================================================================
-  {
-    const s = content("IoT cihazları kolay hedef; izleme ağa taşınmalı", "Giriş", "GİRİŞ · PROBLEM", TXT);
-    const rows = [
-      [I.secret, "Zayıf parola, güncellenmeyen yazılım", "Mirai gibi botnetler bu cihazları büyük ölçekli DDoS için kullandı [Kolias2017]"],
-      [I.chip, "Cihazda güvenlik yazılımı çoğu zaman çalışmaz", "Kısıtlı işlemci ve bellek → izlemeyi ağa ve MQTT broker'ına taşıyoruz"],
-      [I.chart, "Yüksek doğruluk ≠ güvenilir sonuç", "Veri sızıntısı ve kısayol öğrenme skorları şişirebilir [Arp2022]"],
-    ];
-    rows.forEach(([ic, h, d], i) => {
-      const y = 1.9 + i * 1.6;
-      iconIn(s, ic, 0.6, y, 0.85, CYAN);
-      T(s, h, { x: 1.7, y: y - 0.02, w: 5.1, h: 0.4, fontSize: 18, bold: true, color: WHITE });
-      T(s, d, { x: 1.7, y: y + 0.42, w: 4.9, h: 0.8, fontSize: 15, color: MUTED });
-    });
-    const qs = [
-      ["AS1", VIOLET, "Hazır bir IoT saldırı veri setinde klasik ML, veri sızıntısı kontrol edildiğinde saldırıyı ne kadar iyi ayırt ediyor?", "→ Deney A · CICIoT2023"],
-      ["AS2", CYAN, "Kendi MQTT ortamımızda, yalnızca normal trafikle eğitilen dedektörler sınırlı anomalileri canlı yakalayıp fiziksel bir alarmı güvenilir biçimde sürebilir mi?", "→ Deney B · MQTT test ortamı"],
-    ];
-    qs.forEach(([k, c, q, a], i) => {
-      const y = 1.85 + i * 2.45;
-      card(s, 7.0, y, 5.73, 2.2, { name: k });
-      T(s, k, { x: 7.3, y: y + 0.25, w: 1.2, h: 0.45, fontSize: 20, bold: true, color: c, fontFace: MONO });
-      T(s, q, { x: 7.3, y: y + 0.72, w: 5.15, h: 1.0, fontSize: 15, color: TXT });
-      T(s, a, { x: 7.3, y: y + 1.72, w: 5.15, h: 0.32, fontSize: 13, bold: true, color: c });
-    });
-    s.addNotes(
-      "[KEREM · ~1:00] IoT cihazları zayıf parolalar ve güncellenmeyen yazılımla geliyor; Mirai botnet'i bunları büyük DDoS saldırıları için kullandı (Kolias ve ark., 2017). " +
-      "Bu cihazların çoğunda güvenlik yazılımı çalıştıramıyoruz; bu yüzden izlemeyi ağa ve broker'a taşıyoruz. " +
-      "Üçüncü nokta metodolojik: literatürde çok yüksek doğruluklar raporlanıyor, ama Arp ve arkadaşlarının gösterdiği gibi veri sızıntısı bu sayıları şişirebilir. " +
-      "Buradan iki araştırma sorusu çıkıyor. AS1: hazır bir veri setinde, sızıntıyı kontrol ettiğimizde klasik ML ne kadar iyi? AS2: kendi ortamımızda, sadece normal trafikle eğitilmiş dedektörler canlı anomali yakalayıp fiziksel bir alarmı güvenilir şekilde sürebilir mi?");
-  }
-
-  // =====================================================================================
-  // 4 — Two experiments
-  // =====================================================================================
-  {
-    const s = content("İki ayrı deney: sonuçlar birbirine karıştırılmaz", "Giriş", "GİRİŞ · YÖNTEM", TXT);
-    const hdr = (t, c) => ({ text: t, options: { bold: true, color: c, fill: { color: SURF2 }, fontSize: 16 } });
-    const lab = (t) => ({ text: t, options: { bold: true, color: MUTED, fontSize: 14 } });
-    const rows = [
-      [{ text: "", options: { fill: { color: SURF2 } } }, hdr("DENEY A · Çevrimdışı NIDS", VIOLET), hdr("DENEY B · Canlı MQTT izleme", CYAN)],
-      [lab("Veri"), "CICIoT2023 — 105 cihazlı laboratuvar, 46,6 M satır", "Kendi test ortamımız — 3 sanal cihaz + 1 ESP32 (node02)"],
-      [lab("Katman"), "Ağ: paket penceresi istatistikleri (39 öznitelik)", "Uygulama: MQTT mesaj pencereleri (8 öznitelik)"],
-      [lab("Öğrenme"), "Denetimli ikili sınıflandırma (benign / saldırı)", "Yalnızca normal trafikle eğitim → anomali tespiti"],
-      [lab("Değerlendirme"), "Doğrulamada seçim, test kümesinde tek değerlendirme", "Etiketli senaryolar; canlı skor + çevrimdışı yeniden oynatma"],
-      [lab("Ne gösterir"), "Laboratuvar verisinde ayırt edilebilirlik", "Uçtan uca canlı tespit ve fiziksel alarm davranışı"],
-    ];
-    s.addTable(rows, {
-      x: 0.6, y: 1.8, w: 12.13, colW: [2.13, 5.0, 5.0], rowH: 0.62, fontSize: 14, color: TXT, fontFace: "Calibri",
-      fill: { color: SURF }, border: { type: "solid", color: LINE, pt: 0.75 }, valign: "middle", margin: [0.06, 0.15, 0.06, 0.15],
-    });
-    card(s, 0.6, 5.95, 12.13, 0.72, { fill: AMBER, transparency: 88, line: AMBER, name: "Uyarı bandı" });
-    s.addImage({ data: I.ban, x: 0.85, y: 6.11, w: 0.4, h: 0.4 });
-    T(s, "Deney A, Deney B'yi doğrulamaz  ·  Simülasyon ve donanım sonuçları ayrı modellerle, ayrı raporlanır",
-      { x: 1.45, y: 5.95, w: 11.1, h: 0.72, fontSize: 16, bold: true, color: AMBER, valign: "middle" });
-    s.addNotes(
-      "[KEREM · ~1:00] Bu tabloyu sunumun pusulası olarak görün. Deney A hazır bir laboratuvar veri setinde, ağ katmanında, denetimli sınıflandırma. " +
-      "Deney B bizim kurduğumuz MQTT ortamında, uygulama katmanında, sadece normal trafikle eğitilmiş anomali tespiti. " +
-      "Veri, katman ve öğrenme düzeni farklı olduğu için Deney A'daki yüksek skorlar Deney B'deki modeli doğrulamaz. " +
-      "Aynı şekilde Deney B içinde simülasyon ve fiziksel donanım için ayrı model eğitiyoruz ve sonuçları asla birleştirmiyoruz.");
-  }
-
-  // =====================================================================================
-  // 5 — MQTT & threat model
-  // =====================================================================================
-  {
-    const s = content("MQTT konu şeması ve tehdit modelimiz", "Giriş", "GİRİŞ · MQTT", TXT);
-    card(s, 0.6, 1.8, 6.3, 4.1, { name: "Konu şeması" });
-    T(s, "Yayınla / abone ol · broker merkezli · MQTT 3.1.1 [MQTT311]", { x: 0.9, y: 2.0, w: 5.8, h: 0.4, fontSize: 16, bold: true, color: WHITE });
-    const topics = [
-      ["iotguard/dev/<cihaz>/telemetry", "izinli", GREEN],
-      ["iotguard/dev/<cihaz>/status", "izinli", GREEN],
-      ["iotguard/control/…", "etiket · modele girmez", MUTED],
-      ["iotguard/alarm/state", "alarm · 2 s kalp atışı · LWT", CYAN],
-    ];
-    topics.forEach(([t, d, c], i) => {
-      const y = 2.6 + i * 0.66;
-      card(s, 0.9, y, 5.7, 0.54, { fill: SURF2 });
-      T(s, t, { x: 1.05, y, w: 3.4, h: 0.54, fontSize: 13, color: TXT, fontFace: MONO, valign: "middle" });
-      dot(s, 4.35, y + 0.2, 0.14, c);
-      T(s, d, { x: 4.57, y, w: 2.0, h: 0.54, fontSize: 12, color: c === MUTED ? MUTED : TXT, valign: "middle" });
-    });
-    T(s, "QoS 1 · retained alarm durumu · Last Will: bağlantı koparsa \"offline\"", { x: 0.9, y: 5.32, w: 5.8, h: 0.4, fontSize: 13, color: MUTED });
-    const th = [
-      [I.gauge, "Aşırı mesaj hızı", "Taşkın / DoS benzeri yayın"],
-      [I.weight, "Büyük yük", "Veri sızdırma, tampon zorlama"],
-      [I.route, "İzinsiz konu", "Komut / konfigürasyon konularına yazma"],
-      [I.wave, "Düzensiz zamanlama", "Patlamalı, gizlenmeye çalışan trafik"],
-    ];
-    const tw = (12.73 - 7.2 - 0.3) / 2;
-    th.forEach(([ic, h, d], i) => {
-      const x = 7.2 + (i % 2) * (tw + 0.3), y = 1.8 + Math.floor(i / 2) * 2.2;
-      card(s, x, y, tw, 1.9, { name: h });
-      iconIn(s, ic, x + 0.25, y + 0.25, 0.62, CYAN);
-      T(s, h, { x: x + 0.25, y: y + 0.98, w: tw - 0.5, h: 0.38, fontSize: 16, bold: true, color: WHITE });
-      T(s, d, { x: x + 0.25, y: y + 1.36, w: tw - 0.5, h: 0.45, fontSize: 13, color: MUTED });
-    });
-    card(s, 0.6, 6.12, 12.13, 0.6, { fill: AMBER, transparency: 88, line: AMBER });
-    s.addImage({ data: I.eye, x: 0.85, y: 6.25, w: 0.34, h: 0.34 });
-    T(s, "Kapsam: abone seviyesinde uygulama katmanı izleme — paket seviyesinde saldırı tespiti değil; cihaz kimliği konu adına dayanır",
-      { x: 1.35, y: 6.12, w: 11.2, h: 0.6, fontSize: 14, bold: true, color: AMBER, valign: "middle" });
-    s.addNotes(
-      "[KEREM · ~1:00] MQTT'yi bir dakikada özetliyorum: cihazlar bir broker'a konu (topic) adlarıyla mesaj yayınlıyor, aboneler bu konuları dinliyor. " +
-      "Bizim şemamızda cihazlar yalnızca kendi telemetry ve status konularına yazabilir. control konusu sadece deneylerde yer gerçeğini, yani senaryonun başlangıç ve bitişini kaydetmek için var ve modele hiçbir zaman girmiyor; bunun birim testi var. " +
-      "Alarm durumu 2 saniyede bir kalp atışıyla yayınlanıyor; monitörün bağlantısı koparsa broker Last Will ile 'offline' mesajını yayınlıyor. " +
-      "Sağda dört tehdit tipimiz var: aşırı hız, büyük yük, izinsiz konu ve düzensiz zamanlama. Sınırı açıkça söylüyorum: paketleri değil, broker'dan gelen mesajları görüyoruz; bu tam bir paket seviyesi saldırı tespit sistemi değil.");
-  }
-
-  // =====================================================================================
-  // 6 — Related work
-  // =====================================================================================
-  {
-    const s = content("İlgili çalışmalar ve konumumuz", "Giriş", "GİRİŞ · LİTERATÜR", TXT);
-    const cards = [
-      [I.db, "IoT saldırı veri seti", "CICIoT2023: 105 cihaz, 33 saldırı, 7 kategori [Neto2023]", "Makalede rastgele bölmeyle RF ikili doğruluğu 0,9968"],
-      [I.net, "MQTT'ye özgü veri setleri", "MQTT-IoT-IDS2020 [Hindy2021] · MQTTset [Vaccari2020]", "MQTT trafiğinde ML tabanlı saldırı tespiti"],
-      [I.layers, "Yöntemler", "Isolation Forest [Liu2008] · Random Forest [Breiman2001]", "XGBoost [Chen2016] · anomali tespiti taraması [Chandola2009]"],
-      [I.scale, "Metodolojik uyarılar", "Kapalı dünya varsayımının sınırları [Sommer2010]", "Veri sızıntısı, kısayol öğrenme, yanıltıcı metrikler [Arp2022]"],
-    ];
-    const w = (12.13 - 0.3) / 2;
-    cards.forEach(([ic, h, a, b], i) => {
-      const x = 0.6 + (i % 2) * (w + 0.3), y = 1.8 + Math.floor(i / 2) * 2.1;
-      card(s, x, y, w, 1.85, { name: h });
-      iconIn(s, ic, x + 0.3, y + 0.3, 0.75, VIOLET);
-      T(s, h, { x: x + 1.3, y: y + 0.28, w: w - 1.55, h: 0.4, fontSize: 18, bold: true, color: WHITE });
-      T(s, [{ text: a, options: { color: TXT, breakLine: true } }, { text: b, options: { color: MUTED } }],
-        { x: x + 1.3, y: y + 0.74, w: w - 1.55, h: 1.0, fontSize: 14, paraSpaceAfter: 3 });
-    });
-    card(s, 0.6, 6.0, 12.13, 0.72, { fill: SURF2 });
-    T(s, [
-      { text: "Katkımız: ", options: { bold: true, color: CYAN } },
-      { text: "yeni bir algoritma değil — sızıntıya karşı dikkatli bir değerlendirme ve çalışan, uçtan uca bir sistem", options: { color: TXT } },
-    ], { x: 0.9, y: 6.0, w: 11.6, h: 0.72, fontSize: 16, valign: "middle" });
-    s.addNotes(
-      "[BURAK · ~1:00] Veri seti olarak CICIoT2023'ü seçtik: 105 cihazlı bir laboratuvarda 33 saldırı, 7 kategori (Neto ve ark., 2023). Makalenin kendi temel çalışması rastgele bölmeyle Random Forest için 0,9968 ikili doğruluk veriyor; biz onunla yarışmıyoruz, sadece referans olarak anıyoruz. " +
-      "MQTT'ye özgü veri setleri de var: MQTT-IoT-IDS2020 ve MQTTset. Yöntem tarafında Isolation Forest, Random Forest ve XGBoost'u kullanıyoruz. " +
-      "Bizim için en önemli kaynaklar metodolojik uyarılar: Sommer ve Paxson'ın kapalı dünya eleştirisi ve Arp ve arkadaşlarının güvenlikte ML hataları listesi: rastgele bölme, kopya satırlar, yanıltıcı metrikler. " +
-      "Katkımız yeni bir algoritma değil; dikkatli bir değerlendirme ve çalışan bir uçtan uca sistem.");
-  }
-
-  // =====================================================================================
-  // 7 — Experiment A pipeline
-  // =====================================================================================
-  {
-    pres.addSection({ title: "Deney A" });
-    const s = content("Veri hattı: 46,6 milyon satırdan 661.831 benzersiz örneğe", "Deney A", "DENEY A · VERİ HATTI", VIOLET);
-    const st = [
-      ["46.649.056", "satır · 309 CSV dosyası (tam sürüm)"],
-      ["1.000.862", "seed'li tekdüze örnekleme, oran ≈ 0,0214 · sınıf kotası yok"],
-      ["1.000.842", "temizlik: Rate'te sonsuz değer olan 20 satır atıldı"],
-      ["661.831", "benzersiz vektör · %3,53 benign · bölmeler arası birebir örtüşme = 0"],
-    ];
-    const w = (12.13 - 3 * 0.45) / 4;
-    st.forEach(([n, d], i) => {
-      const x = 0.6 + i * (w + 0.45), y = 1.8;
-      const last = i === 3;
-      card(s, x, y, w, 1.95, { line: last ? VIOLET : LINE, lineW: last ? 1.5 : 0.75, name: "Adım " + (i + 1) });
-      T(s, n, { x: x + 0.25, y: y + 0.22, w: w - 0.5, h: 0.6, fontSize: 28, bold: true, color: last ? VIOLET : WHITE });
-      T(s, d, { x: x + 0.25, y: y + 0.88, w: w - 0.5, h: 0.95, fontSize: 13, color: MUTED });
-      if (i < 3) arrow(s, x + w + 0.07, y + 0.97, 0.31, 0, { color: MUTED });
-    });
-    const call = [
-      [I.copy, "402.665", "satır (%40) birebir kopya gruplarındaydı. Kopyalar teke indirildi: bölmeden önce yapılmazsa test, ezberle kazanılır."],
-      [I.banV, "32.215", "çelişkili etiketli grup (çoğu DDoS↔DoS aynı taşkın) tamamen silindi: −172.448 satır."],
-      [I.search, "%39–43", "val/test satırlarının yakın kopyası (3 anlamlı basamak) eğitimde de var. Giderilemez; raporlanır."],
-    ];
-    const cw = (12.13 - 2 * 0.3) / 3;
-    call.forEach(([ic, n, d], i) => {
-      const x = 0.6 + i * (cw + 0.3), y = 4.1;
-      card(s, x, y, cw, 2.6, { name: n });
-      iconIn(s, ic, x + 0.25, y + 0.28, 0.7, VIOLET);
-      T(s, n, { x: x + 1.12, y: y + 0.3, w: cw - 1.35, h: 0.65, fontSize: 28, bold: true, color: WHITE, valign: "middle" });
-      T(s, d, { x: x + 0.25, y: y + 1.15, w: cw - 0.5, h: 1.3, fontSize: 14, color: TXT });
-    });
-    s.addNotes(
-      "[BURAK · ~1:15] Kaynak: results/offline/final/prepare_report.json, dedup_report.json ve methodology.md §A.7. " +
-      "CICIoT2023'ün CSV sürümü 309 dosyada 46,6 milyon satır. Tek bir tekdüze oranla, sınıf kotası koymadan yaklaşık 1 milyon satır örnekledik. Böylece doğal sınıf dağılımı korunuyor. " +
-      "En önemli nokta kopyalar: 402.665 satır başka satırlarla birebir aynıydı. Bunları bölmeden önce kaldırmazsak aynı satır hem eğitimde hem testte olur ve test kümesi ezberle kazanılır. " +
-      "Ayrıca aynı öznitelik vektörüne farklı etiket verilmiş 32.215 grup vardı; çoğu aynı taşkının DDoS ve DoS versiyonu. Doğru etiket belirsiz olduğu için bunları tamamen sildik. " +
-      "Sonuçta 661.831 benzersiz satır kaldı; bölmeler arasında birebir örtüşme sıfır ve bu kodda assert ile kontrol ediliyor. Yakın kopya oranını da dürüstçe raporluyoruz: %39–43; bu tamamen giderilemiyor.");
-  }
-
-  // =====================================================================================
-  // 8 — Splits & shortcut audit
-  // =====================================================================================
-  {
-    const s = content("İki bölme stratejisi ve önceden dondurulan kısayol denetimi", "Deney A", "DENEY A · BÖLME", VIOLET);
-    const sp = [
-      ["S1 · Rastgele katmanlı", "70 / 15 / 15, 34 etikete göre katmanlı · 463.281 / 99.275 / 99.275 satır", "Sınır: aynı yakalamanın komşu pencereleri hem eğitimde hem testte olabilir"],
-      ["S2 · Hibrit yakalama-farkında", "17 etiket dosya-ayrık, 17 etiket zaman bloğu ayrık · 457.784 / 102.875 / 101.172 satır", "Aynı laboratuvarın yeni kayıtlarına genelleme; yeni cihaz/ağa değil"],
-    ];
-    sp.forEach(([h, a, b], i) => {
-      const y = 1.8 + i * 2.5;
-      card(s, 0.6, y, 6.0, 2.25, { name: h });
-      T(s, h, { x: 0.9, y: y + 0.25, w: 5.4, h: 0.42, fontSize: 19, bold: true, color: VIOLET });
-      T(s, a, { x: 0.9, y: y + 0.75, w: 5.4, h: 0.72, fontSize: 15, color: TXT });
-      T(s, b, { x: 0.9, y: y + 1.5, w: 5.4, h: 0.6, fontSize: 14, color: MUTED });
-    });
-    card(s, 6.9, 1.8, 5.83, 4.95, { name: "Kısayol denetimi" });
-    const feats = [["Number", 0.8760], ["HTTPS", 0.8387], ["Header_Length", 0.8162], ["ack_count", 0.8153], ["psh_flag_number", 0.8143], ["Min", 0.7845], ["IAT", 0.7794], ["TCP", 0.7567]];
-    const rev = feats.slice().reverse();
-    s.addChart(pres.charts.BAR, [{ name: "doğrulama macro-F1", labels: rev.map((f) => f[0]), values: rev.map((f) => f[1]) }], Object.assign(chartBase("Tek öznitelikli ağaç (derinlik 3) · doğrulama macro-F1 · S2"), {
-      x: 7.0, y: 1.9, w: 5.63, h: 3.55, barDir: "bar", chartColors: [VIOLET], showLegend: false,
-      valAxisMinVal: 0, valAxisMaxVal: 1, valAxisMajorUnit: 0.25, valAxisLabelFormatCode: "0.00", dataLabelFormatCode: "0.000",
-      dataLabelPosition: "outEnd", barGapWidthPct: 45, catAxisLabelFontSize: 12, titleFontSize: 13,
-    }));
-    T(s, [
-      { text: "Eşik 0,95: hiçbir öznitelik ulaşmadı → F2 = F1. ", options: { bold: true, color: WHITE, breakLine: true } },
-      { text: "F1 = F0 (39) − pencere sayaçları: Number, Tot sum, ack/syn/fin/rst_count → 33 öznitelik. Setler test öncesi donduruldu.", options: { color: MUTED } },
-    ], { x: 7.2, y: 5.5, w: 5.33, h: 1.1, fontSize: 13 });
-    s.addNotes(
-      "[BURAK · ~1:15] Kaynak: split_report.json, shortcut_audit.csv, feature_sets.json. " +
-      "İki bölme kullandık. S1 klasik rastgele katmanlı bölme; ama aynı kaydın komşu pencereleri hem eğitimde hem testte olabiliyor. " +
-      "S2 hibrit: en az 3 dosyası olan sınıflarda dosyalar bütün halinde ayrılıyor; az dosyalı 17 sınıfta ise her kayıt zaman sırasıyla bloklara bölünüyor. Bu yeni cihaza veya ağa genellemeyi değil, aynı laboratuvarın yeni kayıtlarına genellemeyi ölçüyor. " +
-      "Sağda kısayol denetimi var: her özniteliği tek başına sığ bir ağaçla deniyoruz. CICIoT2023'te pencere boyutu sınıfa bağlı (10 ya da 100 paket); bu yüzden 'Number' gibi sayaçlar etiketi sızdırabiliyor. " +
-      "En güçlü tekil öznitelik Number, 0,876 ile 0,95 eşiğinin altında; bu yüzden F2, F1 ile aynı çıktı. Bütün öznitelik setleri test sonuçlarını görmeden önce donduruldu.");
-  }
-
-  // =====================================================================================
-  // 9 — Results macro-F1
-  // =====================================================================================
-  {
-    const s = content("Sonuçlar: en iyi macro-F1 0,937; doğruluk yanıltıcı", "Deney A", "DENEY A · SONUÇLAR", VIOLET);
-    card(s, 0.6, 1.8, 7.6, 4.95, { name: "macro-F1 grafiği" });
-    const cats = ["S1 · rastgele", "S2 · hibrit"];
-    s.addChart(pres.charts.BAR, [
-      { name: "Dummy", labels: cats, values: [0.4910, 0.4840] },
-      { name: "Karar Ağacı", labels: cats, values: [0.8892, 0.9240] },
-      { name: "Random Forest", labels: cats, values: [0.9144, 0.9371] },
-      { name: "XGBoost", labels: cats, values: [0.9081, 0.9323] },
-    ], Object.assign(chartBase("macro-F1 · test kümesi · F1 öznitelik seti (33)"), {
-      x: 0.7, y: 1.9, w: 7.4, h: 4.75, barDir: "col", barGrouping: "clustered", chartColors: [M_DUMMY, M_DT, M_RF, M_XGB],
-      valAxisMinVal: 0, valAxisMaxVal: 1, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0.0", dataLabelFormatCode: "0.000",
-      dataLabelPosition: "outEnd", barGapWidthPct: 70, catAxisLabelFontSize: 14,
-    }));
-    const st = [
-      ["%96,5", "Dummy'nin doğruluğu (S1) — hiçbir şey öğrenmeden. Bu yüzden macro-F1 raporluyoruz."],
-      ["≤ 0,006", "F0 → F1 macro-F1 değişimi: modeller pencere sayaçlarına dayanmıyor."],
-      ["S2 > S1", "daha iyi genelleme demek değil: S2 testinde benign payı %6,2 (S1: %3,5)."],
-    ];
-    st.forEach(([n, d], i) => {
-      const y = 1.8 + i * 1.7;
-      card(s, 8.5, y, 4.23, 1.55, { name: n });
-      T(s, n, { x: 8.75, y: y + 0.15, w: 3.8, h: 0.55, fontSize: 28, bold: true, color: VIOLET });
-      T(s, d, { x: 8.75, y: y + 0.72, w: 3.8, h: 0.75, fontSize: 13.5, color: TXT });
-    });
-    s.addNotes(
-      "[BURAK · ~1:00] Kaynak: results/offline/final/metrics.csv (F1_no_window_count satırları). " +
-      "Modeller doğrulama macro-F1'ine göre seçildi ve test kümesinde yalnızca bir kez değerlendirildi. En iyi sonuç Random Forest: S1'de 0,914, S2'de 0,937; XGBoost çok yakın. " +
-      "Doğruluğu ana metrik olarak göstermiyoruz: saldırı sınıfı çoğunlukta olduğu için hiçbir şey öğrenmeyen Dummy bile %96,5 doğruluk alıyor; macro-F1 ise 0,49. " +
-      "Pencere sayaçlarını çıkardığımızda macro-F1 en fazla 0,006 değişiyor; yani modeller bu bilinen kısayola dayanmıyor. Ama bu, hiçbir kısayol öğrenmedikleri anlamına gelmiyor. " +
-      "S2'nin S1'den yüksek çıkması daha iyi genelleme anlamına gelmiyor: S2 test kümesindeki benign payı farklı (%6,2'ye karşı %3,5), bu da macro-F1'i etkiliyor.");
-  }
-
-  // =====================================================================================
-  // 10 — Per category & FPR trade-off
-  // =====================================================================================
-  {
-    const s = content("RF zor saldırıları daha iyi yakalıyor, XGBoost daha az yanlış alarm", "Deney A", "DENEY A · ÖDÜNLEŞİM", VIOLET);
-    card(s, 0.6, 1.8, 8.0, 4.95, { name: "Kategori grafiği" });
-    const cats = ["Benign", "DDoS", "DoS", "Mirai", "Spoofing", "Recon", "Web", "BruteForce"];
-    s.addChart(pres.charts.BAR, [
-      { name: "Random Forest", labels: cats, values: [0.930, 1.000, 1.000, 1.000, 0.874, 0.612, 0.690, 0.707] },
-      { name: "XGBoost", labels: cats, values: [0.975, 1.000, 1.000, 1.000, 0.803, 0.462, 0.429, 0.366] },
-    ], Object.assign(chartBase("Doğru sınıflanan test oranı · S2 · F1 seti (Benign: doğru red)"), {
-      x: 0.7, y: 1.9, w: 7.8, h: 4.15, barDir: "col", barGrouping: "clustered", chartColors: [M_RF, M_XGB],
-      valAxisMinVal: 0, valAxisMaxVal: 1.1, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0.0", dataLabelFormatCode: "0.00",
-      dataLabelPosition: "outEnd", barGapWidthPct: 40, catAxisLabelFontSize: 12, dataLabelFontSize: 11,
-    }));
-    T(s, "Test örnek sayısı: Benign 6.287 · DDoS 64.846 · DoS 17.838 · Mirai 8.290 · Spoofing 1.504 · Recon 2.282 · Web 84 · BruteForce 41 — Web ve BruteForce çok az örnekli, gürültülü",
-      { x: 0.85, y: 6.06, w: 7.6, h: 0.64, fontSize: 12, color: MUTED });
-    const st = [
-      ["0,070", "Random Forest FPR (S2): benign trafiğin %7'si alarm", M_RF],
-      ["0,025", "XGBoost FPR (S2): üç kat daha az yanlış alarm", M_XGB],
-      ["~1 ms", "1.000 satır çıkarım (CPU): RF 1,14 · XGB 0,97 · DT 0,05", TXT],
-    ];
-    st.forEach(([n, d, c], i) => {
-      const y = 1.8 + i * 1.7;
-      card(s, 8.9, y, 3.83, 1.55, { name: n });
-      dot(s, 9.15, y + 0.34, 0.16, c);
-      T(s, n, { x: 9.42, y: y + 0.15, w: 3.1, h: 0.55, fontSize: 28, bold: true, color: WHITE });
-      T(s, d, { x: 9.15, y: y + 0.75, w: 3.4, h: 0.7, fontSize: 13.5, color: TXT });
-    });
-    s.addNotes(
-      "[BURAK · ~1:00] Kaynak: per_label_test.csv (S2, F1 seti; kategori başına toplanmış) ve metrics.csv. " +
-      "Hacimsel saldırılar (DDoS, DoS, Mirai) iki modelde de neredeyse %100 yakalanıyor. Farklar düşük hacimli saldırılarda: Recon, Web ve BruteForce'ta Random Forest belirgin şekilde daha iyi. " +
-      "Bunun bedeli yanlış alarm: Random Forest benign trafiğin %7'sini saldırı sayıyor, XGBoost %2,5. Bir SOC ortamında bu ödünleşim önemli; hangi modelin seçileceği operasyonel önceliğe bağlı. " +
-      "Web ve BruteForce test kümesinde sadece 84 ve 41 örnek; bu oranlar gürültülü, aşırı yorumlamıyoruz. Süreler tek çalıştırmadan, gösterge niteliğinde.");
-  }
-
-  // =====================================================================================
-  // 11 — Dataset limitations
-  // =====================================================================================
-  {
-    const s = content("Deney A neyi göstermiyor?", "Deney A", "DENEY A · SINIRLILIKLAR", VIOLET);
-    const it = [
-      [I.clock, "Yakalama seviyesi sızıntı", "Satırlarda yakalama/cihaz kimliği ve zaman damgası yok; tamamen dışlanamaz."],
-      [I.tags, "Çelişkili etiketler", "32.215 grupta aynı öznitelik, farklı etiket — çoğu DDoS↔DoS aynı taşkın."],
-      [I.filter, "Kısayollar", "Ablasyon bilinen tekil kısayolları kaldırır; çok öznitelikli kısayolları dışlamaz."],
-      [I.flask, "Laboratuvar verisi", "Tek topoloji (105 cihaz); başka ağlara genelleme bu deneyle gösterilemez."],
-      [I.scaleV, "Makaleyle birebir kıyas yok", "39 öznitelikli revize sürüm, kopya temizliği, farklı metrik."],
-      [I.banV, "Deney A ≠ Deney B", "Farklı veri, katman ve öğrenme: Deney A, canlı MQTT modelini doğrulamaz."],
-    ];
-    const w = (12.13 - 2 * 0.3) / 3;
-    it.forEach(([ic, h, d], i) => {
-      const x = 0.6 + (i % 3) * (w + 0.3), y = 1.8 + Math.floor(i / 3) * 2.55;
-      const last = i === 5;
-      card(s, x, y, w, 2.3, { fill: last ? VIOLET : SURF, transparency: last ? 85 : 0, line: last ? VIOLET : LINE, name: h });
-      iconIn(s, ic, x + 0.28, y + 0.28, 0.66, VIOLET);
-      T(s, h, { x: x + 1.1, y: y + 0.28, w: w - 1.35, h: 0.66, fontSize: 18, bold: true, color: WHITE, valign: "middle" });
-      T(s, d, { x: x + 0.28, y: y + 1.12, w: w - 0.56, h: 1.05, fontSize: 15, color: TXT });
-    });
-    s.addNotes(
-      "[BURAK · ~0:45] Bu slaydı bilerek ayrı tuttuk: sonuçlarımızın neyi göstermediğini söylemek, ne gösterdiğini söylemek kadar önemli. " +
-      "Satırlarda kayıt kimliği yok, bu yüzden kayıt seviyesindeki sızıntıyı tamamen dışlayamıyoruz. Ablasyon sadece bilinen tekil kısayolları test ediyor. " +
-      "Veri tek bir laboratuvardan geliyor. Kullandığımız sürüm 39 öznitelikli revize CSV olduğu için makaleyle birebir karşılaştırma yapmıyoruz. " +
-      "Ve tekrar: Deney A, Deney B'yi doğrulamaz. Şimdi sözü Kerem'e bırakıyorum; Deney B'yi anlatacak.");
-  }
-
-  // =====================================================================================
-  // 12 — Architecture
-  // =====================================================================================
-  {
-    pres.addSection({ title: "Deney B" });
-    const s = content("Mimari: cihazdan sanal alarma uçtan uca", "Deney B", "DENEY B · MİMARİ", CYAN);
-    const box = (x, y, w, h, ic, title, sub, o = {}) => {
-      card(s, x, y, w, h, { line: o.line || LINE, lineW: o.lineW || 0.75, name: title });
-      if (ic) s.addImage({ data: ic, x: x + 0.2, y: y + 0.2, w: 0.36, h: 0.36 });
-      T(s, title, { x: x + (ic ? 0.66 : 0.2), y: y + 0.16, w: w - (ic ? 0.8 : 0.4), h: 0.42, fontSize: 15, bold: true, color: WHITE, valign: "middle" });
-      if (sub) T(s, sub, { x: x + 0.2, y: y + 0.62, w: w - 0.4, h: h - 0.7, fontSize: 12.5, color: MUTED });
-    };
-    box(0.6, 1.95, 2.45, 1.55, I.desktop, "Simülatör", "3 sanal cihaz · seed'li · aynı yük formatı");
-    box(0.6, 3.75, 2.45, 1.55, I.chip, "ESP32 · node02", "DHT telemetrisi (1 s) + düğmeyle senaryo");
-    T(s, "Senaryo başlangıç/bitişi → iotguard/control (yalnızca yer gerçeği)", { x: 0.6, y: 5.5, w: 2.6, h: 0.95, fontSize: 12.5, color: MUTED });
-    box(3.55, 2.85, 1.95, 1.55, I.server, "Mosquitto", "MQTT 3.1.1 · parola · yalıtılmış ağ");
-    arrow(s, 3.05, 2.72, 0.5, 0.68);
-    arrow(s, 3.05, 3.85, 0.5, 0.68, { flipV: true });
-    arrow(s, 5.5, 3.62, 0.45, 0);
-    // monitor
-    card(s, 5.95, 1.95, 3.4, 3.4, { line: CYAN, lineW: 1.5, name: "Monitör" });
-    T(s, "Monitör (Python, paho-mqtt)", { x: 6.15, y: 2.08, w: 3.0, h: 0.4, fontSize: 15, bold: true, color: WHITE });
-    const steps = ["5 s pencere · 1 s adım", "Cihaz başına 8 öznitelik", "Kural · z-skor · Isolation Forest", "Hibrit alarm politikası"];
-    steps.forEach((t, i) => {
-      const y = 2.6 + i * 0.66;
-      card(s, 6.15, y, 3.0, 0.5, { fill: SURF2 });
-      T(s, t, { x: 6.3, y, w: 2.8, h: 0.5, fontSize: 13, color: TXT, valign: "middle" });
-      if (i < 3) arrow(s, 7.65, y + 0.5, 0, 0.16, { width: 1 });
-    });
-    T(s, "Etiketler / control konusu hiçbir zaman öznitelik değildir (birim testi)", { x: 5.95, y: 5.5, w: 3.4, h: 0.95, fontSize: 12.5, color: MUTED });
-    // outputs
-    const out = (y, ic, title, sub) => {
-      card(s, 9.85, y, 2.88, 0.95, { name: title });
-      s.addImage({ data: ic, x: 10.05, y: y + 0.17, w: 0.32, h: 0.32 });
-      T(s, title, { x: 10.5, y: y + 0.12, w: 2.1, h: 0.4, fontSize: 15, bold: true, color: WHITE, valign: "middle" });
-      T(s, sub, { x: 10.05, y: y + 0.55, w: 2.6, h: 0.32, fontSize: 12, color: MUTED });
-    };
-    out(1.95, I.dbC, "SQLite", "ham mesaj · skor · olay");
-    out(3.2, I.chartC, "Dashboard", "Streamlit · DB salt okunur");
-    out(4.45, I.chartC, "Sanal alarm", "alarm/state abonesi · AlarmView");
-    card(s, 9.85, 5.7, 2.88, 0.95, { name: "Alarm durumu" });
-    T(s, "Alarm lambası", { x: 10.05, y: 5.7, w: 1.5, h: 0.95, fontSize: 15, bold: true, color: WHITE, valign: "middle" });
-    dot(s, 11.55, 6.04, 0.28, GREEN, true); dot(s, 11.9, 6.04, 0.28, AMBER, false, 70); dot(s, 12.25, 6.04, 0.28, RED, false, 70);
-    arrow(s, 9.35, 2.42, 0.5, 0);
-    arrow(s, 11.29, 2.9, 0, 0.3);
-    arrow(s, 9.35, 4.92, 0.5, 0);
-    arrow(s, 11.29, 5.4, 0, 0.3);
-    s.addNotes(
-      "[KEREM · ~1:15] Diyagramı soldan sağa geziyorum. Mesajlar iki kaynaktan geliyor: geliştirme ve tekrarlanabilir deneyler için seed'li bir simülatör, fiziksel deney için ESP32. İkisi de aynı konu ve yük formatını kullanıyor. " +
-      "Mosquitto broker yalnızca yalıtılmış test ağında ve parola ile çalışıyor. Monitör her mesajı SQLite'a yazıyor, cihaz başına 5 saniyelik kayan pencerelerde 8 öznitelik hesaplıyor, üç dedektörü çalıştırıyor ve hibrit alarm politikasını uyguluyor. " +
-      "Alarm durumu MQTT üzerinden yayınlanıyor; dashboard'daki sanal alarm bu konuya abone olup durumu kalp atışı, 6 saniye sonra bayatlama ve Last Will kurallarıyla gösteriyor; fiziksel bir alarm cihazımız yok. Dashboard veritabanını salt okunur açıyor; tek yetkisi, simülasyon modunda simülatörden sınırlı bir senaryo istemek. " +
-      "Önemli bir tasarım kararı: senaryo etiketleri yalnızca control konusunda ve değerlendirme için kaydediliyor; modele hiçbir zaman girmiyor ve bunun birim testi var.");
-  }
-
-  // =====================================================================================
-  // 13 — Testbed: features & scenarios
-  // =====================================================================================
-  {
-    const s = content("Test ortamı: 8 öznitelik, 4 sınırlı senaryo", "Deney B", "DENEY B · TEST ORTAMI", CYAN);
-    card(s, 0.6, 1.8, 5.0, 4.95, { name: "Öznitelikler" });
-    T(s, "Pencere öznitelikleri (cihaz başına)", { x: 0.9, y: 2.0, w: 4.4, h: 0.4, fontSize: 17, bold: true, color: WHITE });
-    T(s, "5 s pencere · 1 s adım · zaman = monitörün alış zamanı", { x: 0.9, y: 2.42, w: 4.4, h: 0.35, fontSize: 13, color: MUTED });
-    const f = ["message_count", "total_payload_bytes", "mean_payload", "std_payload", "mean_iat", "std_iat", "unique_topics", "unexpected_topic_ratio"];
-    f.forEach((t, i) => {
-      const x = 0.9 + (i % 2) * 2.27, y = 2.95 + Math.floor(i / 2) * 0.6;
-      card(s, x, y, 2.19, 0.48, { fill: SURF2 });
-      T(s, t, { x: x + 0.06, y, w: 2.1, h: 0.48, fontSize: 11, color: TXT, fontFace: MONO, valign: "middle" });
-    });
-    T(s, [
-      { text: "Eğitim: ", options: { bold: true, color: CYAN } }, { text: "20 dk normal trafik", options: { breakLine: true } },
-      { text: "Kalibrasyon: ", options: { bold: true, color: CYAN } }, { text: "ayrı 20 dk normal, %99'luk dilim eşiği", options: { breakLine: true } },
-      { text: "Değerlendirme: ", options: { bold: true, color: CYAN } }, { text: "3 oturum × 8 senaryo = 24 olay" },
-    ], { x: 0.9, y: 5.45, w: 4.5, h: 1.1, fontSize: 13.5, color: TXT });
-    const sc = [
-      [I.gauge, "Yüksek hız", "20 msg/s · 20 s", "normal: ~1 msg/s"],
-      [I.weight, "Büyük yük", "1,5–3 KB · 20 s", "normal: ~88 B sabit uzunluk"],
-      [I.route, "Beklenmeyen konu", "cmd/exec, config/dump, debug/shell, ota/upload", "1 msg/s · 20 s"],
-      [I.wave, "Düzensiz aralık", "5'li patlamalar (50 ms) + 4–7 s duraklama", "30 s"],
-    ];
-    const w = (12.73 - 5.9 - 0.3) / 2;
-    sc.forEach(([ic, h, a, b], i) => {
-      const x = 5.9 + (i % 2) * (w + 0.3), y = 1.8 + Math.floor(i / 2) * 2.12;
-      card(s, x, y, w, 1.92, { name: h });
-      iconIn(s, ic, x + 0.25, y + 0.25, 0.6, CYAN);
-      T(s, h, { x: x + 1.0, y: y + 0.25, w: w - 1.2, h: 0.6, fontSize: 17, bold: true, color: WHITE, valign: "middle" });
-      T(s, a, { x: x + 0.25, y: y + 0.98, w: w - 0.5, h: 0.5, fontSize: 13.5, color: TXT });
-      T(s, b, { x: x + 0.25, y: y + 1.48, w: w - 0.5, h: 0.32, fontSize: 12.5, color: MUTED });
-    });
-    card(s, 5.9, 6.12, 6.83, 0.63, { fill: GREEN, transparency: 88, line: GREEN });
-    s.addImage({ data: I.lock, x: 6.12, y: 6.27, w: 0.33, h: 0.33 });
-    T(s, "Sınırlar: ≤50 msg/s · ≤4 KB · ≤60 s · yalnızca kendi yalıtılmış broker'ımız", { x: 6.6, y: 6.12, w: 6.0, h: 0.63, fontSize: 14, bold: true, color: GREEN, valign: "middle" });
-    s.addNotes(
-      "[KEREM · ~1:00] Kaynak: configs/testbed.toml, src/iotguard/testbed/features.py. " +
-      "Her cihaz için 5 saniyelik, 1 saniye kayan pencerelerde 8 öznitelik hesaplıyoruz: mesaj sayısı, yük boyutları, mesajlar arası süreler, konu çeşitliliği ve izinsiz konu oranı. " +
-      "Bir tasarım dersi: ilk sürümde sıra numarasının basamak sayısı arttıkça yük boyutu da büyüyordu ve model bunu normal sanıyordu; bu yüzden tüm alanları sabit uzunlukta gönderiyoruz, firmware de aynı kuralı uyguluyor. " +
-      "Dört senaryomuz var: yüksek hız, büyük yük, beklenmeyen konu ve düzensiz aralık. Hepsi sınırlı: en fazla 50 mesaj/s, 4 KB, 60 saniye ve yalnızca kendi yalıtılmış broker'ımızda. " +
-      "Dedektörler 20 dakikalık normal trafikle eğitiliyor, eşikler ayrı bir 20 dakikalık normal oturumda kalibre ediliyor. Hiçbir aşamada anomali verisi kullanılmıyor.");
-  }
-
-  // =====================================================================================
-  // 14 — Detector comparison
-  // =====================================================================================
-  {
-    const s = content("z-skor her senaryoyu yakaladı; Isolation Forest doydu", "Deney B", "DENEY B · DEDEKTÖRLER (SİMÜLASYON)", CYAN);
-    card(s, 0.6, 1.8, 7.4, 4.95, { name: "Recall grafiği" });
-    const cats = ["Yüksek hız", "Büyük yük", "Beklenmeyen konu", "Düzensiz aralık"];
-    s.addChart(pres.charts.BAR, [
-      { name: "Konu kuralı", labels: cats, values: [0, 0, 1.0, 0] },
-      { name: "z-skor", labels: cats, values: [1.0, 1.0, 1.0, 1.0] },
-      { name: "Isolation Forest", labels: cats, values: [0.842, 0, 0.892, 0.100] },
-    ], Object.assign(chartBase("Pencere recall · sim_eval_04–06 · yeniden oynatma"), {
-      x: 0.7, y: 1.9, w: 7.2, h: 4.75, barDir: "col", barGrouping: "clustered", chartColors: [D_RULE, D_Z, D_IF],
-      valAxisMinVal: 0, valAxisMaxVal: 1.1, valAxisMajorUnit: 0.2, valAxisLabelFormatCode: "0.0", dataLabelFormatCode: "0.00",
-      dataLabelPosition: "outEnd", barGapWidthPct: 60, catAxisLabelFontSize: 13,
-    }));
-    const h = (t) => ({ text: t, options: { bold: true, color: MUTED, fill: { color: SURF2 }, fontSize: 13 } });
-    s.addTable([
-      [h("Dedektör"), h("Pencere FPR"), h("Olay tespiti")],
-      ["Konu kuralı", "0", "6 / 24 (yalnızca konu)"],
-      ["z-skor", "%0,03", "24 / 24"],
-      ["Isolation Forest", "%0,87", "18 / 24 (büyük yük 0/6)"],
-    ], {
-      x: 8.3, y: 1.8, w: 4.43, colW: [1.45, 0.95, 2.03], rowH: 0.44, fontSize: 13, color: TXT, fontFace: "Calibri",
-      fill: { color: SURF }, border: { type: "solid", color: LINE, pt: 0.75 }, valign: "middle", margin: [0.04, 0.1, 0.04, 0.1],
-    });
-    card(s, 8.3, 3.85, 4.43, 2.9, { name: "Neden doydu" });
-    T(s, "Isolation Forest neden doydu?", { x: 8.55, y: 4.03, w: 4.0, h: 0.4, fontSize: 16, bold: true, color: WHITE });
-    T(s, "Bölme noktaları eğitim aralığından seçilir: 20× mesaj hızı bile skoru ~0,715'te bırakır — eşiğin (0,712) yalnızca 0,003 üstünde, en yüksek normal skorun (0,754) altında. z-skor ise sınırsız büyür.",
-      { x: 8.55, y: 4.48, w: 4.0, h: 1.55, fontSize: 13.5, color: TXT });
-    T(s, "z-skor medyan tespit gecikmesi: 0,8–1,05 s", { x: 8.55, y: 6.15, w: 4.0, h: 0.4, fontSize: 13, bold: true, color: D_Z });
-    s.addNotes(
-      "[KEREM · ~1:15] Kaynak: results/testbed/sim/metrics_tables.md (pencere ve olay seviyesi; sim_eval_04–06). Bunlar simülasyon sonuçları; donanım sonuçları ayrı raporlanacak. " +
-      "En güçlü dedektör en basiti çıktı: z-skor tabanı dört senaryonun hepsinde pencere recall'ü 1,00, normal pencerelerde yanlış pozitif oranı %0,03; 24 olayın 24'ünü medyan 0,8–1,05 saniyede yakaladı. " +
-      "Konu kuralı kesin (precision 1, FPR 0) ama yalnızca beklenmeyen konu senaryosunu görüyor. " +
-      "Isolation Forest büyük yük senaryosunu tamamen kaçırdı. Bu bir ayar hatası değil, yöntemin özelliği: ağaçlar bölme noktalarını eğitim verisinin aralığından seçtiği için 20 kat mesaj bile skoru eşiğin hemen üstünde, 0,715 civarında bırakıyor. Yüksek hızı yakalaması da bir eşik tesadüfü: doymuş skor eşiği yalnızca 0,003 aşıyor ve normal trafikte görülen en yüksek skorun (0,754) altında kalıyor. IF yine de yeni kombinasyonlarda, örneğin beklenmeyen konuda, anlamlı (pencere recall 0,89). " +
-      "IF normal trafikte de sık uyarı veriyor; olay seviyesindeki başarısı kısmen tesadüfi olabilir (şans düzeyi 0,20–0,26). Bu da bizi hibrit politikaya götürüyor.");
-  }
-
-  // =====================================================================================
-  // 15 — Hybrid alarm policy
-  // =====================================================================================
-  {
-    const s = content("Hibrit alarm politikası yanlış alarmları üçte bire indirdi", "Deney B", "DENEY B · ALARM POLİTİKASI (SİMÜLASYON)", CYAN);
-    card(s, 0.6, 1.8, 5.3, 4.95, { name: "Politika kuralları" });
-    T(s, "Kurallar — yeni oturumlar kaydedilmeden önce donduruldu", { x: 0.9, y: 2.0, w: 4.8, h: 0.62, fontSize: 16, bold: true, color: WHITE });
-    const rules = [
-      [GREEN, "1 z-skor / IF uyarısı → yalnızca kayıt"],
-      [AMBER, "Aynı cihaz ve aynı dedektör: art arda 2 pencere → SARI"],
-      [RED, "Art arda ≥ 3 pencere → KIRMIZI"],
-      [AMBER, "İzinsiz konu kuralı → hemen SARI (tek başına asla kırmızı değil)"],
-    ];
-    rules.forEach(([c, t], i) => {
-      const y = 2.75 + i * 0.68;
-      dot(s, 0.95, y + 0.01, 0.32, c, true);
-      T(s, t, { x: 1.5, y, w: 4.2, h: 0.6, fontSize: 14.5, color: TXT });
-    });
-    T(s, "Kilit: kırmızı 10 s · sarı 5 s · kalp atışı 2 s · 6 s sessizlik → STALE · Last Will → OFFLINE",
-      { x: 0.9, y: 5.6, w: 4.8, h: 0.66, fontSize: 13.5, color: MUTED });
-    T(s, "SHA-256 2583802a… · 2026-12-04", { x: 0.9, y: 6.32, w: 4.8, h: 0.3, fontSize: 12, color: MUTED, fontFace: MONO });
-    const st = [
-      ["Senaryosuz yeşil süre", "%81,6", "%93,2", "canlı yayınlanan: %92,8 · %95 hedefi tutmadı", AMBER],
-      ["Yanlış alarm bölümü / cihaz-saat", "18,7", "6,2", "aynı sim_eval_04–06 pencereleri", MUTED],
-      ["Kırmızıya ulaşan olay", "18/24", "24/24", "tüm olaylar alarm verdi (24/24)", MUTED],
-      ["Medyan kırmızıya gecikme", "0,8 s", "2,8 s", "bedel: 2 pencere daha kanıt", MUTED],
-    ];
-    const w = (12.73 - 6.2 - 0.3) / 2;
-    st.forEach(([lab, a, b, note, nc], i) => {
-      const x = 6.2 + (i % 2) * (w + 0.3), y = 1.8 + Math.floor(i / 2) * 2.62;
-      card(s, x, y, w, 2.33, { name: lab });
-      T(s, lab, { x: x + 0.25, y: y + 0.22, w: w - 0.5, h: 0.35, fontSize: 14, bold: true, color: MUTED });
-      T(s, [
-        { text: a + "  →  ", options: { fontSize: 20, color: MUTED } },
-        { text: b, options: { fontSize: 32, bold: true, color: WHITE } },
-      ], { x: x + 0.25, y: y + 0.68, w: w - 0.5, h: 0.75, valign: "middle" });
-      T(s, note, { x: x + 0.25, y: y + 1.55, w: w - 0.5, h: 0.6, fontSize: 13, color: nc === AMBER ? AMBER : MUTED });
-    });
-    s.addNotes(
-      "[KEREM · ~1:30] Kaynak: results/testbed/sim/policy_comparison.csv, policy_freeze.json. " +
-      "İlk sürümde her tekil IF uyarısı alarmı kırmızıya çeviriyordu ve normal çalışmada alarm yalnızca yaklaşık %82 yeşildi. " +
-      "Hibrit politikada tek bir z-skor veya IF uyarısı yalnızca kaydediliyor; aynı cihazda aynı dedektörden art arda iki pencere uyarı verirse sarı, üç ve fazlası kırmızı. 'Art arda' 1 saniye aralıklı ardışık pencereler demek; eksik veya ısınma penceresi sayacı sıfırlıyor. Konu kuralı hemen sarı yakıyor ama tek başına asla kırmızı değil. " +
-      "Politikayı yeni değerlendirme oturumlarını kaydetmeden önce dondurduk ve SHA-256 özetini kaydettik; eski oturumları yeniden kullanmadık. " +
-      "Sonuç: yanlış alarm bölümleri cihaz-saat başına 18,7'den 6,2'ye indi, kırmızıya ulaşan olaylar 18/24'ten 24/24'e çıktı. Bedeli gecikme: medyan 0,8 s yerine 2,8 s. " +
-      "Dürüstçe söylüyorum: %95 yeşil süre hedefimize ulaşamadık; çevrimdışı hesapta %93,2, canlı monitörün yayınladığı durumda %92,8. Örtüşen pencereler yüzünden tek bir tuhaf mesaj 5 pencerede birden görünebiliyor; bu yüzden 'art arda' kuralı beklenenden zayıf bir filtre.");
-  }
-
-  // =====================================================================================
-  // 16 — Session timeline
-  // =====================================================================================
-  {
-    const s = content("Bir değerlendirme oturumunun anatomisi (sim_eval_04)", "Deney B", "DENEY B · ZAMAN ÇİZELGESİ (SİMÜLASYON)", CYAN);
-    card(s, 0.6, 1.8, 7.6, 4.95, { fill: FIGBG, line: LINE, name: "Zaman çizelgesi şekli" });
-    const ih = 4.85, iw = ih * 3004 / 2011;
-    s.addImage({ path: R("results/testbed/sim/figures/dark/timeline_sim_eval_04.png"), x: 0.6 + (7.6 - iw) / 2, y: 1.85, w: iw, h: ih,
-      altText: "sim_eval_04 oturumu: hibrit alarm durumu ve cihaz başına Isolation Forest skoru; gri alanlar enjekte edilen senaryolar" });
-    card(s, 8.5, 1.8, 4.23, 2.75, { name: "Nasıl okunur" });
-    T(s, "Nasıl okunur", { x: 8.75, y: 1.98, w: 3.8, h: 0.4, fontSize: 16, bold: true, color: WHITE });
-    T(s, [
-      { text: "Üst şerit: hibrit alarm (yeşil / sarı / kırmızı)", options: { bullet: true, breakLine: true } },
-      { text: "Çizgiler: cihaz başına IF skoru; kesikli: kalibre eşik", options: { bullet: true, breakLine: true } },
-      { text: "Gri alan: enjekte edilen senaryo", options: { bullet: true, breakLine: true } },
-      { text: "Turuncu: z-skor uyarısı · mavi: konu kuralı", options: { bullet: true } },
-    ], { x: 8.75, y: 2.45, w: 3.85, h: 2.2, fontSize: 13.5, color: TXT, paraSpaceAfter: 5 });
-    card(s, 8.5, 4.8, 4.23, 1.95, { fill: AMBER, transparency: 88, line: AMBER, name: "Gözlem" });
-    T(s, "IF normal dönemde de eşiği sık aşıyor; senaryolar kırmızıya ulaşıyor ama senaryo dışı kısa kırmızılar da var → %95 yeşil hedefi tutmadı.",
-      { x: 8.75, y: 4.8, w: 3.8, h: 1.95, fontSize: 15, color: TXT, valign: "middle" });
-    s.addNotes(
-      "[KEREM · ~0:45] Şekil repodan: results/testbed/sim/figures/dark/timeline_sim_eval_04.png (etiketleri İngilizce). " +
-      "Üstteki şerit hibrit alarmın durumunu, alttaki üç panel her sanal cihazın Isolation Forest skorunu gösteriyor. Gri alanlar enjekte ettiğimiz senaryolar. " +
-      "Görüldüğü gibi IF skoru normal dönemlerde de eşiğe sık yaklaşıyor ve aşıyor; tek bir IF uyarısının kırmızı yakmaması bu yüzden önemli. " +
-      "Senaryolar kırmızıya ulaşıyor; ama örneğin 40. saniye civarında senaryo dışı kısa bir kırmızı da var. %95 hedefini tutturamamamızın nedeni bu tür bölümler.");
-  }
-
-  // =====================================================================================
-  // 17 — Dashboard
-  // =====================================================================================
-  {
-    pres.addSection({ title: "Demo ve donanım" });
-    const s = content("SOC dashboard: canlı izleme ve olay geçmişi", "Demo ve donanım", "DEMO · DASHBOARD", GREEN);
-    const lh = 4.95, lw = lh * 2400 / 1670;
-    card(s, 0.6, 1.8, lw, lh, { fill: BG, line: LINE, name: "Canlı monitör çerçevesi" });
-    s.addImage({ path: R("docs/presentation/assets/dashboard_live_alarm.png"), x: 0.6, y: 1.8, w: lw, h: lh,
-      altText: "Canlı Güvenlik Monitörü: sim02 cihazında yüksek hız senaryosu, hibrit politika ALARM durumunda" });
-    const rx = 0.6 + lw + 0.3, rw = 12.73 - rx;
-    const hh = rw * 1410 / 2400;
-    s.addImage({ path: R("docs/presentation/assets/dashboard_event_history.png"), x: rx, y: 1.8, w: rw, h: hh,
-      altText: "Olay Geçmişi sayfası: dedektör olayları, süre ve şiddet" });
-    T(s, [
-      { text: "Canlı Güvenlik Monitörü: SİMÜLASYON rozeti, cihaz kartları, IF / z-skor skorları ve eşikleri, sanal alarm", options: { bullet: true, breakLine: true } },
-      { text: "Olay Geçmişi: dedektör, süre, kurtarma; CSV dışa aktarma", options: { bullet: true, breakLine: true } },
-      { text: "Veritabanı salt okunur · yalnızca 127.0.0.1", options: { bullet: true } },
-    ], { x: rx, y: 1.8 + hh + 0.25, w: rw, h: 2.0, fontSize: 13.5, color: TXT, paraSpaceAfter: 5 });
-    T(s, "Ekran görüntüleri: 11.12.2026 demo oturumu (sim02 · yüksek hız) — değerlendirme verisi değildir",
-      { x: rx, y: 6.3, w: rw, h: 0.5, fontSize: 12, color: MUTED });
-    s.addNotes(
-      "[BURAK · ~0:45] Ekran görüntüleri 11 Aralık 2026'da sim_demo_slides_20261211 demo oturumundan alındı; değerlendirme verisi değil, sadece arayüzü gösteriyor. " +
-      "Solda canlı monitör: sim02 cihazında yüksek hız senaryosu çalışıyor; mesaj hızı 20/s'ye çıkmış, z-skor ve IF eşiği aşmış ve hibrit politika ALARM durumuna geçmiş. Diğer iki cihaz normal. " +
-      "Sağda olay geçmişi: hangi dedektörün, hangi cihazda, ne kadar süre alarm verdiğini ve olayın kapanıp kapanmadığını gösteriyor; CSV olarak dışa aktarılabiliyor. " +
-      "Dashboard veritabanını salt okunur açıyor ve yalnızca bu bilgisayardan (127.0.0.1) erişilebilir. Şimdi canlı demoya geçiyoruz.");
-  }
-
-  // =====================================================================================
-  // 18 — Live demo
-  // =====================================================================================
-  {
-    const s = content("Canlı demo: senaryodan alarma ve geri dönüşe", "Demo ve donanım", "DEMO · CANLI", GREEN);
-    const steps = [
-      [CYAN, "Başlat", "demo.ps1 start", "broker + monitör + simülatör + dashboard (127.0.0.1)"],
-      [GREEN, "Normal", "alarm YEŞİL", "kalp atışı 2 s · 3 cihaz normal"],
-      [AMBER, "Senaryo", "high_rate · sim02", "dashboard'dan: 20 s, 20 msg/s"],
-      [RED, "Alarm", "art arda 3 pencere", "aynı dedektörden → KIRMIZI · olay zaman çizelgesi"],
-      [CYAN, "Geri dönüş", "kilit → YEŞİL", "demo.ps1 stop → STALE / OFFLINE"],
-    ];
-    const w = (12.13 - 4 * 0.25) / 5;
-    steps.forEach(([c, h, a, b], i) => {
-      const x = 0.6 + i * (w + 0.25), y = 1.8;
-      card(s, x, y, w, 2.45, { name: h });
-      dot(s, x + 0.25, y + 0.25, 0.42, c, true);
-      T(s, String(i + 1), { x: x + 0.25, y: y + 0.25, w: 0.42, h: 0.42, fontSize: 15, bold: true, color: BG, align: "center", valign: "middle" });
-      T(s, h, { x: x + 0.82, y: y + 0.25, w: w - 0.95, h: 0.42, fontSize: 17, bold: true, color: WHITE, valign: "middle" });
-      T(s, a, { x: x + 0.25, y: y + 0.88, w: w - 0.4, h: 0.4, fontSize: 15, color: c, bold: true });
-      T(s, b, { x: x + 0.25, y: y + 1.35, w: w - 0.4, h: 0.95, fontSize: 13, color: MUTED });
-    });
-    card(s, 0.6, 4.5, 6.0, 2.25, { fill: SURF, dash: "dash", line: MUTED, name: "Demo videosu yer tutucu" });
-    s.addImage({ data: I.video, x: 3.25, y: 4.75, w: 0.7, h: 0.7 });
-    T(s, "[DEMO VİDEOSU — donanım gününden sonra eklenecek]", { x: 0.8, y: 5.55, w: 5.6, h: 0.4, fontSize: 15, bold: true, color: TXT, align: "center" });
-    T(s, "Yedek: canlı demo aksarsa kayıtlı video + Olay Geçmişi'ndeki önceki oturum", { x: 0.8, y: 5.98, w: 5.6, h: 0.6, fontSize: 13.5, color: MUTED, align: "center" });
-    card(s, 6.9, 4.5, 5.83, 2.25, { name: "Demo notları" });
-    T(s, "Demo sırasında vurgulananlar", { x: 7.15, y: 4.68, w: 5.3, h: 0.4, fontSize: 16, bold: true, color: WHITE });
-    T(s, [
-      { text: "Senaryo etiketi modele girmez — yalnızca değerlendirme için", options: { bullet: true, breakLine: true } },
-      { text: "Ekranda SİMÜLASYON rozeti: sonuçlar donanımla karışmaz", options: { bullet: true, breakLine: true } },
-      { text: "Donanım modunda aynı akış: ESP32 düğmesi → sanal alarm", options: { bullet: true } },
-    ], { x: 7.15, y: 5.15, w: 5.35, h: 1.5, fontSize: 13.5, color: TXT, paraSpaceAfter: 5 });
-    s.addNotes(
-      "[BURAK yürütür, KEREM anlatır · ~3:00] Hazırlık: sunumdan önce '.\\scripts\\demo.ps1 start' ile her şey çalışır durumda olsun ve dashboard açık olsun. " +
-      "1) Dashboard'da alarm yeşil, üç cihaz normal, kalp atışı 2 saniye. 2) Live Security Monitor sayfasından high_rate senaryosunu sim02 için başlat. " +
-      "3) Aynı dedektörün art arda ikinci uyarı penceresinde sarı, üçüncüsünde kırmızı; olay zaman çizelgesinde z-skor ve IF olayları görünür. 4) Senaryo 20 saniye sürer; son kırmızı tetiklemeden 10 saniye sonra (kırmızı kilit) alarm yeşile döner. " +
-      "5) Event History sayfasında olayı göster. 6) Hata senaryosu: '.\\scripts\\demo.ps1 stop' → alarm STALE / OFFLINE. " +
-      "Bir şey ters giderse: kayıtlı demo videosuna geç [video yarın eklenecek] ve Event History'deki önceki oturumu göster. Videoyu bu slayttaki yer tutucuya ekleyin.");
-  }
-
-  // =====================================================================================
-  // 19 — Physical setup
-  // =====================================================================================
-  {
-    const s = content("Fiziksel kurulum: 1 ESP32 + DHT + düğme, sanal alarm", "Demo ve donanım", "DONANIM · KURULUM", GREEN);
-    const ph = [["[FOTOĞRAF: ESP32 + DHT sensörü + düğme]", 0.6], ["[FOTOĞRAF: dashboard sanal alarm ekranı]", 4.45]];
-    ph.forEach(([t, x]) => {
-      card(s, x, 1.8, 3.55, 3.35, { fill: SURF, dash: "dash", line: MUTED, name: t });
-      s.addImage({ data: I.camera, x: x + 1.425, y: 2.75, w: 0.7, h: 0.7 });
-      T(s, t, { x: x + 0.2, y: 3.6, w: 3.15, h: 0.8, fontSize: 14, bold: true, color: TXT, align: "center" });
-    });
-    card(s, 0.6, 5.4, 7.4, 1.35, { name: "Durum" });
-    s.addImage({ data: I.check, x: 0.85, y: 5.6, w: 0.3, h: 0.3 });
-    T(s, "Hazır: node02 firmware derlendi (ESP32 %69 flash); alarm yazılımı birim testli", { x: 1.3, y: 5.55, w: 6.55, h: 0.4, fontSize: 13.5, color: TXT, valign: "middle" });
-    s.addImage({ data: I.hourglass, x: 0.85, y: 6.2, w: 0.3, h: 0.3 });
-    T(s, "Bekliyor: flaşlama, kablolama ve ölçüm — sonuçlar uydurulmaz", { x: 1.3, y: 6.15, w: 6.55, h: 0.4, fontSize: 13.5, color: AMBER, valign: "middle" });
-    const sp = [
-      [I.chip, "ESP32 · node02", ["DHT → GPIO4 · düğme → GPIO27", "1 s telemetri · 2,4 GHz hotspot · MQTT parola", "Düğme → tek sınırlı senaryo + control kaydı"]],
-      [I.chartC, "Sanal alarm · dashboard", ["alarm/state abonesi (QoS 1), aynı AlarmView kuralları", "Kalp atışı 2 s · 6 s gelmezse STALE / OFFLINE", "Last Will → anında OFFLINE", "Fiziksel alarm cihazı yok: yalnızca yazılım göstergesi"]],
-    ];
-    let y = 1.8;
-    sp.forEach(([ic, h, lines], i) => {
-      const hgt = i === 0 ? 2.05 : 2.65;
-      card(s, 8.3, y, 4.43, hgt, { name: h });
-      iconIn(s, ic, 8.5, y + 0.2, 0.55, CYAN);
-      T(s, h, { x: 9.2, y: y + 0.2, w: 3.4, h: 0.55, fontSize: 16, bold: true, color: WHITE, valign: "middle" });
-      T(s, lines.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < lines.length - 1 } })),
-        { x: 8.5, y: y + 0.88, w: 4.1, h: hgt - 1.0, fontSize: 13, color: TXT, paraSpaceAfter: 3 });
-      y += hgt + 0.25;
-    });
-    s.addNotes(
-      "[KEREM · ~0:45] Kaynak: docs/hardware_plan.md, docs/hardware_day.md, firmware/. " +
-      "Elimizde tek bir ESP32 var; bu yüzden fiziksel deney tek cihazlı. ESP32 node02 rolünde: DHT sensöründen sıcaklık ve nem telemetrisi gönderiyor, düğmeye basınca tek bir sınırlı senaryo çalıştırıyor. " +
-      "Alarm göstergesi fiziksel değil: dashboard'daki sanal alarm, fiziksel bir alarm düğümüyle aynı abone kurallarını (kalp atışı, bayatlama, Last Will) uyguluyor; bu kuralların birim testleri var. Yani donanımda cihaz → broker → tespit yolunu gerçekten gösteriyoruz, alarm yolunu ise yazılım olarak. " +
-      "Durum: node02 firmware'i derleniyor, ama kart henüz flaşlanmadı ve ölçüm yapılmadı. [FOTOĞRAF yer tutucularını donanım gününde doldurun.]");
-  }
-
-  // =====================================================================================
-  // 20 — Physical results (placeholders)
-  // =====================================================================================
-  {
-    const s = content("Fiziksel deney sonuçları (donanım günü)", "Demo ve donanım", "DONANIM · SONUÇLAR", GREEN);
-    const h = (t) => ({ text: t, options: { bold: true, color: MUTED, fill: { color: SURF2 }, fontSize: 14 } });
-    const P = { text: "[DONANIM SONUCU]", options: { color: AMBER, italic: true, bold: true } };
-    const rows = [
-      [h("Ölçüt (yalnızca donanım modeli)"), h("node02 · hw_eval_01–03")],
-      ["Olay tespiti (alarm)", { text: "[DONANIM SONUCU] / 24", options: P.options }],
-      ["Kırmızıya ulaşan olay", { text: "[DONANIM SONUCU] / 24", options: P.options }],
-      ["Medyan tespit gecikmesi (s)", P],
-      ["Yanlış alarm bölümü / cihaz-saat", P],
-      ["Senaryosuz yeşil süre (%)", P],
-      ["Canlı ↔ yeniden oynatma uyuşması", P],
-      ["Stale testi (monitör durdurma → sanal alarm)", P],
-    ];
-    s.addTable(rows, {
-      x: 0.6, y: 1.8, w: 7.4, colW: [4.2, 3.2], rowH: 0.6, fontSize: 14, color: TXT, fontFace: "Calibri",
-      fill: { color: SURF }, border: { type: "solid", color: LINE, pt: 0.75 }, valign: "middle", margin: [0.05, 0.15, 0.05, 0.15],
-    });
-    card(s, 8.3, 1.8, 4.43, 3.0, { name: "Protokol" });
-    T(s, "Protokol (önceden sabit)", { x: 8.55, y: 1.98, w: 4.0, h: 0.4, fontSize: 16, bold: true, color: WHITE });
-    T(s, [
-      { text: "20 dk normal eğitim (hw_train_normal)", options: { bullet: true, breakLine: true } },
-      { text: "Ayrı 20 dk kalibrasyon (hw_cal_normal_20m)", options: { bullet: true, breakLine: true } },
-      { text: "3 oturum × 8 düğme senaryosu = 24 olay", options: { bullet: true, breakLine: true } },
-      { text: "Politika ve eşik kuralları veriden önce donduruldu", options: { bullet: true } },
-    ], { x: 8.55, y: 2.45, w: 4.0, h: 2.2, fontSize: 13.5, color: TXT, paraSpaceAfter: 5 });
-    card(s, 8.3, 5.05, 4.43, 1.7, { fill: AMBER, transparency: 88, line: AMBER, name: "Uyarı" });
-    s.addImage({ data: I.warn, x: 8.52, y: 5.25, w: 0.32, h: 0.32 });
-    T(s, "Tek cihaz → yanlış alarm oranı daha az kesin. Simülasyon sonuçlarıyla birleştirilmez veya karşılaştırma tablosuna konmaz.",
-      { x: 8.98, y: 5.2, w: 3.6, h: 1.45, fontSize: 13.5, color: TXT });
-    s.addNotes(
-      "[KEREM · ~0:45] DONANIM GÜNÜNDEN SONRA DOLDURULACAK: değerleri results/testbed/hw/ altındaki dosyalardan (metrics_tables.md, policy_comparison.csv, evaluation_summary.json) aynen kopyalayın; tahmin veya yuvarlanmış 'güzel' sayı yazmayın. " +
-      "Ölçüm yapılmadıysa bu slaydı 'yazılım hazır, ölçüm bekliyor' olarak sunun: firmware derleniyor, prosedür docs/hardware_day.md içinde; sayı uydurmuyoruz. " +
-      "Anlatım: donanım modeli simülasyondan tamamen ayrı eğitildi; 20 dakika normal eğitim, ayrı 20 dakika kalibrasyon ve 3 oturumda 8'er düğme senaryosu. Tek cihaz olduğu için yanlış alarm oranı daha az kesin.");
-  }
-
-  // =====================================================================================
-  // 21 — Limitations & safety
-  // =====================================================================================
-  {
-    pres.addSection({ title: "Kapanış" });
-    const s = content("Sınırlılıklar ve güvenlik önlemleri", "Kapanış", "KAPANIŞ", TXT);
-    const cols = [
-      ["Deney B sınırlılıkları", AMBER, I.warn, [
-        "Senaryolar sentetik ve önceden biliniyor",
-        "Küçük değerlendirme: 24 olay (simülasyon)",
-        "Abone seviyesi: cihaz kimliği konu adına dayanır, taklit edilebilir",
-        "Simülasyon jitter'ı gerçek Wi-Fi'dan küçük",
-        "%95 yeşil süre hedefi kaçırıldı (%92,8)",
-        "Donanım deneyi tek ESP32 ile; alarm göstergesi sanal (fiziksel alarm cihazı yok)",
-      ]],
-      ["Güvenlik ve etik", GREEN, I.lock, [
-        "Tüm senaryolar sınırlı: ≤50 msg/s, ≤4 KB, ≤60 s",
-        "Yalnızca kendi yalıtılmış ağımız ve broker'ımız; üçüncü taraf sistem yok",
-        "Broker: yalnızca loopback + test arayüzü, kullanıcı/parola",
-        "Parolalar repoda yok (ortam değişkeni); secrets.h git dışında",
-        "Senaryo etiketleri modele girmez (birim testi)",
-        "Sonuç uydurulmaz; eksik ölçüm açıkça işaretlenir",
-      ]],
-    ];
-    const w = (12.13 - 0.3) / 2;
-    cols.forEach(([h, c, ic, lines], i) => {
-      const x = 0.6 + i * (w + 0.3);
-      card(s, x, 1.8, w, 4.95, { name: h });
-      iconIn(s, ic, x + 0.3, 2.05, 0.62, c);
-      T(s, h, { x: x + 1.1, y: 2.05, w: w - 1.4, h: 0.62, fontSize: 19, bold: true, color: WHITE, valign: "middle" });
-      T(s, lines.map((t, j) => ({ text: t, options: { bullet: true, breakLine: j < lines.length - 1 } })),
-        { x: x + 0.35, y: 3.0, w: w - 0.7, h: 3.6, fontSize: 16.5, color: TXT, paraSpaceAfter: 13 });
-    });
-    s.addNotes(
-      "[BURAK · ~0:45] Deney B'nin sınırlılıklarını açıkça sayıyoruz: senaryolar sentetik ve önceden biliniyor, değerlendirme 24 olayla küçük, abone seviyesinde cihaz kimliği konu adına dayandığı için taklit edilebilir, simülasyondaki zamanlama oynaması gerçek Wi-Fi'dan küçük. %95 hedefini kaçırdık ve donanım deneyi tek ESP32 ile. " +
-      "Güvenlik tarafında: bütün senaryolar sınırlı ve yalnızca kendi yalıtılmış ağımızda çalışıyor; hiçbir üçüncü taraf sisteme trafik gönderilmiyor. Broker yalnızca loopback ve test arayüzünde, parolayla. Parolalar repoda tutulmuyor. Ve hiçbir sonucu uydurmuyoruz; ölçülmeyen her şey açıkça işaretli.");
-  }
-
-  // =====================================================================================
-  // 22 — Conclusion
-  // =====================================================================================
-  {
-    const s = content("Sonuç ve gelecek çalışmalar", "Kapanış", "KAPANIŞ", TXT);
-    const big = [
-      ["DENEY A", VIOLET, "0,937", "en iyi macro-F1 (RF, S2) — kopya temizliği ve sızıntı farkında bölmeyle; kısayollar tamamen dışlanamaz"],
-      ["DENEY B · SİMÜLASYON", CYAN, "24/24", "senaryo kırmızıya ulaştı (medyan 2,8 s); en güçlü dedektör basit z-skor, IF hacimsel anomalilerde doydu"],
-      ["DÜRÜST SONUÇ", AMBER, "%92,8", "senaryosuz yeşil süre — %95 hedefinin altında; yanlış alarmlar 18,7 → 6,2 / cihaz-saat"],
-    ];
-    const w = (12.13 - 2 * 0.3) / 3;
-    big.forEach(([lab, c, n, d], i) => {
-      const x = 0.6 + i * (w + 0.3);
-      card(s, x, 1.8, w, 2.85, { name: lab });
-      T(s, lab, { x: x + 0.3, y: 2.0, w: w - 0.6, h: 0.32, fontSize: 12, bold: true, color: c, fontFace: MONO, charSpacing: 1 });
-      T(s, n, { x: x + 0.3, y: 2.35, w: w - 0.6, h: 0.9, fontSize: 48, bold: true, color: WHITE });
-      T(s, d, { x: x + 0.3, y: 3.3, w: w - 0.6, h: 1.25, fontSize: 14, color: TXT });
-    });
-    card(s, 0.6, 4.95, 12.13, 1.8, { fill: SURF2, name: "Gelecek çalışmalar" });
-    T(s, "Gelecek çalışmalar", { x: 0.9, y: 5.1, w: 6, h: 0.4, fontSize: 17, bold: true, color: WHITE });
-    const fw = [
-      [I.userShield, "Broker seviyesinde istemci kimliği (konu taklidine karşı)"],
-      [I.flaskC, "Daha uzun normal kayıtlar, gerçek cihaz çeşitliliği"],
-      [I.codeBranch, "Tam yakalama-ayrık değerlendirme, yeni veri setleri (ör. CIC IoT-DIAD 2024)"],
-    ];
-    const fwW = (12.13 - 0.6) / 3;
-    fw.forEach(([ic, t], i) => {
-      const x = 0.9 + i * fwW;
-      s.addImage({ data: ic, x, y: 5.68, w: 0.38, h: 0.38 });
-      T(s, t, { x: x + 0.55, y: 5.6, w: fwW - 0.75, h: 0.95, fontSize: 14, color: TXT });
-    });
-    s.addNotes(
-      "[BURAK · ~1:00] Üç cümleyle bitiriyorum. Ne yaptık: iki ayrı deney ve çalışan uçtan uca bir sistem kurduk. " +
-      "Ne bulduk: Deney A'da kopya temizliği ve sızıntı farkında bölmeyle en iyi macro-F1 0,937, ama kısayolları tamamen dışlayamıyoruz. Deney B'de simülasyonda hibrit politika 24 senaryonun hepsini kırmızıya taşıdı ve yanlış alarmları üçte bire indirdi; en güçlü dedektör basit z-skordu. " +
-      "Neyi iddia etmiyoruz: %95 yeşil hedefini tutturamadık, Deney A Deney B'yi doğrulamıyor ve donanım sonuçları ayrı raporlanacak. " +
-      "Gelecekte broker seviyesinde istemci kimliği, daha uzun kayıtlar ve tamamen kayıt-ayrık bir değerlendirme yapmak istiyoruz.");
-  }
-
-  // =====================================================================================
-  // 23 — References
-  // =====================================================================================
-  {
-    const s = content("Kaynakça", "Kapanış", "KAPANIŞ · KAYNAKLAR", TXT);
-    const refs = [
-      ["Arp2022", "D. Arp ve ark., \"Dos and Don'ts of Machine Learning in Computer Security,\" USENIX Security 2022, ss. 3971–3988."],
-      ["Breiman2001", "L. Breiman, \"Random Forests,\" Machine Learning 45(1):5–32, 2001. doi:10.1023/A:1010933404324"],
-      ["Chandola2009", "V. Chandola, A. Banerjee, V. Kumar, \"Anomaly Detection: A Survey,\" ACM Computing Surveys 41(3), 2009. doi:10.1145/1541880.1541882"],
-      ["Chen2016", "T. Chen, C. Guestrin, \"XGBoost: A Scalable Tree Boosting System,\" KDD '16, 2016. doi:10.1145/2939672.2939785"],
-      ["Hindy2021", "H. Hindy ve ark., \"ML Based IoT Intrusion Detection System: An MQTT Case Study (MQTT-IoT-IDS2020),\" INC 2020, LNNS 180, ss. 73–84, 2021. doi:10.1007/978-3-030-64758-2_6"],
-      ["Kolias2017", "C. Kolias, G. Kambourakis, A. Stavrou, J. Voas, \"DDoS in the IoT: Mirai and Other Botnets,\" Computer 50(7):80–84, 2017. doi:10.1109/MC.2017.201"],
-      ["Liu2008", "F. T. Liu, K. M. Ting, Z.-H. Zhou, \"Isolation Forest,\" ICDM 2008, ss. 413–422. doi:10.1109/ICDM.2008.17"],
-      ["MQTT311", "A. Banks, R. Gupta (ed.), MQTT Version 3.1.1, OASIS Standard, 29 Ekim 2014."],
-      ["Neto2023", "E. C. P. Neto ve ark., \"CICIoT2023: A Real-Time Dataset and Benchmark for Large-Scale Attacks in IoT Environment,\" Sensors 23(13):5941, 2023. doi:10.3390/s23135941"],
-      ["Pedregosa2011", "F. Pedregosa ve ark., \"Scikit-learn: Machine Learning in Python,\" JMLR 12:2825–2830, 2011."],
-      ["Sommer2010", "R. Sommer, V. Paxson, \"Outside the Closed World: On Using Machine Learning for Network Intrusion Detection,\" IEEE S&P 2010, ss. 305–316. doi:10.1109/SP.2010.25"],
-      ["Vaccari2020", "I. Vaccari ve ark., \"MQTTset, a New Dataset for Machine Learning Techniques on MQTT,\" Sensors 20(22):6578, 2020. doi:10.3390/s20226578"],
-    ];
-    const w = (12.13 - 0.4) / 2;
-    [refs.slice(0, 6), refs.slice(6)].forEach((col, ci) => {
-      const runs = [];
-      col.forEach(([k, t], j) => {
-        runs.push({ text: "[" + k + "] ", options: { bold: true, color: CYAN } });
-        runs.push({ text: t, options: { color: TXT, breakLine: j < col.length - 1 } });
+    col.forEach(([x, big, q, rows]) => {
+      T(s, big, x, top + 0.12, 1.1, 1.35, { fontSize: 88, bold: true, fontFace: HEAD, color: BLUE, valign: "middle" });
+      T(s, q, x + 1.3, top + 0.25, 4.35, 1.25, { fontSize: 19, bold: true, valign: "middle" });
+      ["Veri", "İzlediği", "Öğrendiği"].forEach((lab, i) => {
+        const y = top + 1.85 + i * 0.64;
+        T(s, lab, x, y, 1.25, 0.4, { fontSize: 15, color: MUTED, valign: "middle" });
+        T(s, rows[i], x + 1.3, y, 4.4, 0.4, { fontSize: 18, valign: "middle" });
       });
-      T(s, runs, { x: 0.6 + ci * (w + 0.4), y: 1.75, w, h: 5.05, fontSize: 13, paraSpaceAfter: 7 });
     });
-    s.addNotes("[BURAK · ~0:10] Kaynaklar docs/references.md dosyasında; her biri 4 Aralık 2026'da yayıncı veya dizin kaydına karşı kontrol edildi. Bu slaydı hızlı geçiyoruz.");
+    T(s, "Veri de yöntem de farklı: bir deneyin sonucu ötekini doğrulamaz.", L, 6.32, 11.9, 0.45, { fontSize: 20, bold: true, fontFace: HEAD, valign: "middle" });
   }
 
-  // =====================================================================================
-  // 24 — Thanks / Q&A
-  // =====================================================================================
+  // ===================================================================== 3 A: veri
+  pres.addSection({ title: "A deneyi" });
   {
-    const s = pres.addSlide({ masterName: "IG_TITLE", sectionTitle: "Kapanış" });
-    T(s, "IOTGUARD", { x: 0.8, y: 1.45, w: 8, h: 0.35, fontSize: 14, bold: true, color: CYAN, fontFace: MONO, charSpacing: 2 });
-    s.addText("Teşekkürler", { placeholder: "title" });
-    T(s, "Sorular?", { x: 0.8, y: 3.4, w: 8.4, h: 0.7, fontSize: 32, color: TXT });
-    T(s, "Kerem Yılmaz  ·  Muhammet Burak Asarcıklı", { x: 0.8, y: 5.45, w: 8.4, h: 0.45, fontSize: 20, bold: true, color: WHITE });
-    T(s, "İstanbul Medeniyet Üniversitesi  ·  Bilgisayar Mühendisliği", { x: 0.8, y: 5.95, w: 8.4, h: 0.38, fontSize: 16, color: MUTED });
-    card(s, 9.85, 1.2, 2.3, 5.0, { fill: SURF, name: "Alarm paneli" });
-    dot(s, 10.4, 1.65, 1.2, GREEN, true);
-    dot(s, 10.4, 3.1, 1.2, AMBER, false, 78);
-    dot(s, 10.4, 4.55, 1.2, RED, false, 78);
-    T(s, "durum: normal", { x: 9.85, y: 6.3, w: 2.3, h: 0.3, fontSize: 12, color: MUTED, align: "center" });
-    s.addNotes(
-      "[KEREM + BURAK] Teşekkür ediyoruz. Sorularda: Deney A soruları Burak, Deney B / donanım soruları Kerem. " +
-      "Olası sorular ve cevapları konuşma metinlerinde (konusma_metni_kerem.md, konusma_metni_burak.md). Yedek slaytlar: karışıklık matrisleri, gecikme dağılımı, tam metrik tablosu.");
+    const s = slide("A", "Her üç satırdan biri ya fazladan kopyaydı\nya da etiketi çelişkiliydi", "A deneyi");
+    const dd = D.dedup;
+    T(s, "46,6 milyon satırdan rastgele seçilen yaklaşık 1 milyon satır. Her çizgi yaklaşık 10.000 satır.", L, 1.72, 11.9, 0.35, { fontSize: 17, color: MUTED });
+    const st = (RX - L) / 99.6, X = (i) => L + 0.03 + i * st, y = 2.25, h = 1.2;
+    const k1 = 66, k2 = 83;
+    const seq = (a, b) => [...Array(b - a).keys()].map((i) => X(a + i));
+    ticks(s, seq(0, k1), y, h, BLUE, 4.5, "Kalan satırlar");
+    ticks(s, seq(k1, k2), y, h, GREY, 4.5, "Fazladan kopyalar");
+    ticks(s, seq(k2, 100), y, h * 0.46, INK, 4.5, "Çelişkili etiket, birinci etiket");
+    ticks(s, seq(k2, 100), y + h * 0.54, h * 0.46, PALE, 4.5, "Çelişkili etiket, ikinci etiket");
+    const lab = (i, num, d, c, size) => {
+      T(s, num, X(i) - 0.03, 3.55, i ? 2.0 : 4, 0.7, { fontSize: size, bold: true, fontFace: HEAD, color: c, valign: "bottom" });
+      T(s, d, X(i) - 0.03, 4.28, i ? 2.0 : 6.5, 0.6, { fontSize: 15 });
+    };
+    lab(0, nf(dd.kept), "benzersiz satır: deneyde bunları kullandık", BLUE, 44);
+    lab(k1, nf(dd.copies_removed), "fazladan kopya", INK, 24);
+    lab(k2, nf(dd.conflict_rows), "ölçümler aynı,\netiketler farklı", INK, 24);
+    // two splits
+    T(s, "Kalan veriyi iki biçimde böldük", L, 5.2, 4.6, 0.4, { fontSize: 20, bold: true, fontFace: HEAD, valign: "middle" });
+    const N = 80, x0 = 5.35, step = (RX - x0) / (N - 0.6);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const order = [...Array(N).keys()].map((i) => (i < 56 ? 0 : i < 68 ? 1 : 2));
+    const shuf = order.slice(); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [shuf[i], shuf[j]] = [shuf[j], shuf[i]]; }
+    const cs = [BLUE, GREY, INK];
+    [[shuf, "Rastgele: komşu satırlar ayrı düşebilir", 5.72], [order, "Kayda göre: dosyalar ya da zaman dilimleri ayrı", 6.26]].forEach(([o, t, yy]) => {
+      T(s, t, L, yy, 4.55, 0.4, { fontSize: 15, valign: "middle" });
+      [0, 1, 2].forEach((g) => ticks(s, o.map((v, i) => (v === g ? x0 + 0.03 + i * step : null)).filter((v) => v !== null), yy + 0.02, 0.36, cs[g], 3, ["Eğitim", "Doğrulama", "Test"][g]));
+    });
+    T(s, [{ text: "eğitim %70", options: { color: BLUE, bold: true } }, { text: "     doğrulama %15", options: { color: MUTED, bold: true } }, { text: "     test %15", options: { bold: true } }], x0, 5.27, 6, 0.32, { fontSize: 14, valign: "middle" });
   }
 
-  // =====================================================================================
-  // Backup slides
-  // =====================================================================================
-  pres.addSection({ title: "Yedek" });
+  // ===================================================================== 4 A: sonuç
   {
-    const s = content("Yedek: karışıklık matrisleri (S2 · F1 seti)", "Yedek", "YEDEK · DENEY A", VIOLET);
-    const w = 12.13, h = w * 910 / 3282;
-    card(s, 0.6, 1.9, w, h + 0.1, { fill: FIGBG });
-    s.addImage({ path: R("results/offline/final/figures/dark/confusion_S2_capture_F1_no_window_count.png"), x: 0.6, y: 1.95, w, h,
-      altText: "S2 hibrit bölme, F1 öznitelik seti: dört modelin satır-normalize karışıklık matrisleri" });
-    T(s, "Satır-normalize, test kümesi. RF: benign'in 437'si (0,070) yanlış alarm; XGB: 157 (0,025). Kaynak: results/offline/final/figures/dark/",
-      { x: 0.6, y: 2.1 + h + 0.2, w: 12.13, h: 0.6, fontSize: 13, color: MUTED });
-    s.addNotes("[YEDEK] Soru gelirse: RF ve XGBoost arasındaki yanlış alarm farkı benign satırında net görülüyor. Dummy her şeyi saldırı diyor.");
+    const s = slide("A", "Random Forest daha çok saldırı yakalıyor,\nXGBoost daha az yanlış alarm veriyor", "A deneyi");
+    const names = [["random_forest", "Random Forest"], ["xgboost", "XGBoost"], ["decision_tree", "Karar ağacı"], ["dummy", "Hep “saldırı”"]].reverse();
+    T(s, "Makro F1", L, 1.85, 2, 0.4, { fontSize: 20, bold: true, fontFace: HEAD, valign: "middle" });
+    T(s, [{ text: "kayda göre bölme", options: { color: BLUE, bold: true } }, { text: "     rastgele bölme", options: { color: MUTED, bold: true } }], 2.35, 1.87, 4, 0.36, { fontSize: 14, valign: "middle" });
+    const v = (sch) => names.map(([k]) => Math.round(met(sch, k).f1_macro * 1000));
+    s.addChart(pres.charts.BAR, [
+      { name: "Rastgele bölme (makro F1 × 1000)", labels: names.map((x) => x[1]), values: v("S1_random") },
+      { name: "Kayda göre bölme (makro F1 × 1000)", labels: names.map((x) => x[1]), values: v("S2_capture") },
+    ], { ...chart, x: L - 0.1, y: 2.2, w: 5.75, h: 3.75, barDir: "bar", chartColors: [GREY, BLUE], valAxisMinVal: 0, valAxisMaxVal: 1150, barGapWidthPct: 45, dataLabelFormatCode: '"0,"000', dataLabelPosition: "outEnd", altText: "Dört modelin makro F1 değerleri" });
+    T(s, "Her satıra “saldırı” diyen model bile %96,5 doğruluk alıyor ama makro F1’de 0,49’da kalıyor.", L, 5.98, 5.6, 0.62, { fontSize: 15 });
+    const x = 6.95, lx = x + 1.7, tw = 3.0;
+    const hundred = (y, name, val, dec, c) => {
+      T(s, name, x, y, 1.65, 0.6, { fontSize: 16, valign: "middle" });
+      const st = tw / 99, full = Math.floor(val + 1e-6), frac = dec ? val - full : 0, k = dec ? full : Math.round(val);
+      const all = [...Array(100).keys()].map((i) => lx + i * st);
+      ticks(s, all.slice(k), y + 0.05, 0.5, GREY, 1, "Kalanlar");
+      ticks(s, all.slice(0, k), y + 0.05, 0.5, c, 1.75, `${name}: ${nf(val, dec)} / 100`);
+      if (frac > 0.2) ticks(s, [all[k]], y + 0.05 + 0.5 * (1 - frac), 0.5 * frac, c, 1.75, "Kesirli çizgi");
+      T(s, nf(val, dec), lx + tw + 0.12, y - 0.05, 0.95, 0.7, { fontSize: 32, bold: true, fontFace: HEAD, color: c, valign: "middle" });
+    };
+    T(s, "100 normal satırdan yanlış alarm verilen", x, 1.85, 5.7, 0.4, { fontSize: 18, bold: true, fontFace: HEAD, valign: "middle" });
+    hundred(2.35, "Random Forest", met("S2_capture", "random_forest").fpr * 100, 1, BLUE);
+    hundred(3.05, "XGBoost", met("S2_capture", "xgboost").fpr * 100, 1, BLUE);
+    T(s, "100 keşif (Recon) satırından yakalanan", x, 4.02, 5.7, 0.4, { fontSize: 18, bold: true, fontFace: HEAD, valign: "middle" });
+    hundred(4.52, "Random Forest", cat("random_forest", "Recon").rate * 100, 0, BLUE);
+    hundred(5.22, "XGBoost", cat("xgboost", "Recon").rate * 100, 0, BLUE);
+    T(s, "DDoS, DoS ve Mirai saldırılarının neredeyse tamamını iki model de yakalıyor.", x, 5.98, 5.7, 0.62, { fontSize: 15 });
+    source(s, "Sağdaki değerler kayda göre bölmeden. İki bölmenin makro F1 değerleri kıyaslanmaz: testteki normal trafik payı farklı.");
   }
+
+  // ===================================================================== 5 B: mesajın yolu
+  pres.addSection({ title: "B deneyi" });
   {
-    const s = content("Yedek: olay başına tespit gecikmesi (simülasyon)", "Yedek", "YEDEK · DENEY B", CYAN);
-    const w = 12.13, h = w * 1012 / 3598;
-    card(s, 0.6, 1.9, w, h + 0.1, { fill: FIGBG });
-    s.addImage({ path: R("results/testbed/sim/figures/dark/detection_latency.png"), x: 0.6, y: 1.95, w, h,
-      altText: "Senaryo ve dedektör başına olay tespit gecikmesi; canlı ve yeniden oynatma" });
-    T(s, "Dolu nokta: canlı yayın zamanı · boş nokta: yeniden oynatma (pencere sonu) · çizgi: medyan. Tespit edilmeyen olaylar gösterilmez (ör. IF · büyük yük 0/6).",
-      { x: 0.6, y: 2.1 + h + 0.2, w: 12.13, h: 0.6, fontSize: 13, color: MUTED });
-    s.addNotes("[YEDEK] Canlı ve yeniden oynatma skorları birebir aynı (max fark 0); medyan yayın gecikmesi ~15 ms. Kaynak: evaluation_summary.json.");
-  }
-  {
-    const s = content("Yedek: tüm test metrikleri (Deney A)", "Yedek", "YEDEK · DENEY A", VIOLET);
-    const h = (t) => ({ text: t, options: { bold: true, color: MUTED, fill: { color: SURF2 } } });
-    const rows = [[h("Bölme"), h("Öznitelik"), h("Model"), h("macro-F1"), h("FPR"), h("FNR"), h("ROC-AUC"), h("ms / 1k")]];
-    const data = [
-      ["S1", "F0 (39)", "Dummy", "0,491", "1,000", "0,000", "0,500", "—"],
-      ["S1", "F0 (39)", "Karar Ağacı", "0,895", "0,030", "0,017", "0,981", "0,03"],
-      ["S1", "F0 (39)", "Random Forest", "0,916", "0,066", "0,011", "0,997", "0,94"],
-      ["S1", "F0 (39)", "XGBoost", "0,908", "0,033", "0,014", "0,997", "0,69"],
-      ["S1", "F1 (33)", "Karar Ağacı", "0,889", "0,035", "0,018", "0,979", "0,03"],
-      ["S1", "F1 (33)", "Random Forest", "0,914", "0,074", "0,011", "0,997", "1,30"],
-      ["S1", "F1 (33)", "XGBoost", "0,908", "0,032", "0,014", "0,997", "0,82"],
-      ["S2", "F0 (39)", "Dummy", "0,484", "1,000", "0,000", "0,500", "—"],
-      ["S2", "F0 (39)", "Karar Ağacı", "0,925", "0,034", "0,018", "0,979", "0,03"],
-      ["S2", "F0 (39)", "Random Forest", "0,937", "0,069", "0,012", "0,996", "1,22"],
-      ["S2", "F0 (39)", "XGBoost", "0,932", "0,023", "0,017", "0,997", "0,95"],
-      ["S2", "F1 (33)", "Karar Ağacı", "0,924", "0,032", "0,019", "0,979", "0,05"],
-      ["S2", "F1 (33)", "Random Forest", "0,937", "0,070", "0,012", "0,996", "1,14"],
-      ["S2", "F1 (33)", "XGBoost", "0,932", "0,025", "0,017", "0,996", "0,97"],
+    const s = slide("S", "İki kaynak aynı yoldan geçiyor\nama sonuçları birbirine karışmıyor", "B deneyi", "simülasyon ve ESP32");
+    const y1 = 2.7, y2 = 3.45, xs = [3.35, 5.35, 7.35, 9.35];
+    T(s, "Simülatör", L, y1 - 0.62, 2.6, 0.36, { fontSize: 20, bold: true, fontFace: HEAD, color: BLUE });
+    T(s, "3 sanal cihaz", L, y1 - 0.27, 2.4, 0.3, { fontSize: 15 });
+    T(s, "ESP32", L, y2 + 0.05, 2.6, 0.36, { fontSize: 20, bold: true, fontFace: HEAD });
+    T(s, "1 gerçek cihaz", L, y2 + 0.4, 2.4, 0.3, { fontSize: 15 });
+    s.addShape(S.LINE, { x: L, y: y1 + 0.12, w: 9.75, h: 0, line: { color: BLUE, width: 6 }, objectName: "Simülasyon hattı" });
+    s.addShape(S.LINE, { x: L, y: y2 - 0.05, w: 9.75, h: 0, line: { color: INK, width: 6 }, objectName: "ESP32 hattı" });
+    T(s, "24 olayla ölçüldü", 10.6, y1 - 0.13, 2.05, 0.5, { fontSize: 16, bold: true, color: BLUE, valign: "middle" });
+    T(s, "yalnızca gösterim", 10.6, y2 - 0.3, 2.05, 0.5, { fontSize: 16, bold: true, valign: "middle" });
+    const stn = [
+      ["Broker", "Mosquitto, mesajları yalıtılmış ağda dağıtır"],
+      ["Özet", "Her cihazın son 5 saniyesinden 8 öznitelik çıkarılır"],
+      ["Dedektörler", "Konu kuralı,\nz-skoru,\nIsolation Forest"],
+      ["Alarm kuralı", "Uyarılara bakıp ekrandaki ışığın rengini seçer"],
     ];
-    data.forEach((r) => rows.push(r));
-    s.addTable(rows, {
-      x: 0.6, y: 1.75, w: 12.13, colW: [0.9, 1.35, 2.18, 1.6, 1.4, 1.4, 1.6, 1.7], rowH: 0.322, fontSize: 12, color: TXT, fontFace: "Calibri",
-      fill: { color: SURF }, border: { type: "solid", color: LINE, pt: 0.5 }, valign: "middle", margin: [0.02, 0.1, 0.02, 0.1],
+    stn.forEach(([a, b], i) => {
+      s.addShape(S.ROUNDED_RECTANGLE, { x: xs[i] - 0.17, y: y1 - 0.14, w: 0.34, h: y2 - y1 + 0.35, rectRadius: 0.17, fill: { color: WHITE }, line: { color: INK, width: 2.5 }, objectName: `Durak: ${a}` });
+      T(s, a, xs[i] - 0.17, 4.0, 1.95, 0.4, { fontSize: 19, bold: true, fontFace: HEAD });
+      T(s, b, xs[i] - 0.17, 4.44, 1.85, 1.1, { fontSize: 16 });
     });
-    s.addNotes("[YEDEK] Kaynak: methodology.md §A.7 ve results/offline/final/metrics_table.md. F2 = F1 olduğu için ayrı gösterilmedi. Süreler tek çalıştırma, gösterge niteliğinde.");
+    [GREEN, AMBER, RED].forEach((c, i) => dot(s, xs[3] - 0.04 + i * 0.36, 5.62, 0.26, c));
+    T(s, "Sıcaklık ve nem değerleri iki kaynakta da yapaydır. Dedektörler bu değerlere bakmaz.", L, 6.05, 5.6, 0.7, { fontSize: 17, bold: true });
+    T(s, "Senaryonun ne zaman başladığı dedektörlere bildirilmez, yalnızca değerlendirme için kaydedilir.", 6.95, 6.05, 5.7, 0.7, { fontSize: 17 });
+  }
+
+  // ===================================================================== 6 B: dedektörler
+  {
+    const s = slide("S", "En basit yöntem dört senaryoyu da yakaladı", "B deneyi");
+    T(s, "Dolu nokta: yakalanan tekrar. Yüzde: senaryo sürerken uyarı verilen pencerelerin oranı.", L, 1.15, 10.2, 0.6, { fontSize: 15, color: MUTED });
+    const cx = [6.75, 8.75, 10.75], y0 = 2.3, rh = 0.86;
+    rect(s, cx[1] - 0.2, 1.72, 1.92, 4.52, WHITE, "z-skoru vurgusu");
+    DET.forEach(([k, name], i) => T(s, name, cx[i], 1.8, 1.95, 0.4, { fontSize: 17, bold: true, fontFace: HEAD, color: i === 1 ? BLUE : INK, valign: "middle" }));
+    const pick = { high_rate: 0, large_payload: 3, unexpected_topic: 1, irregular_interval: 2 };
+    Object.keys(SCN).forEach((sc, r) => {
+      const y = y0 + r * rh, iv = D.intervals[pick[sc]], a = iv.start - 5, b = iv.start + 17, x0 = 3.0, x1 = 6.3;
+      if (r) hline(s, L, y - 0.03, RX - L, GREY, 0.5);
+      T(s, SCN[sc], L, y, 2.25, rh - 0.1, { fontSize: 18, valign: "middle" });
+      const ms = D.raster.filter((m) => m[1] === iv.dev && m[0] >= a && m[0] <= b), X = (t) => x0 + ((t - a) / (b - a)) * (x1 - x0);
+      const base = y + 0.62, big = (m) => m[3] > 200;
+      const ok = ms.filter((m) => m[2]), bad = ms.filter((m) => !m[2]);
+      if (sc === "large_payload") {
+        ticks(s, ok.filter((m) => !big(m)).map((m) => X(m[0])), base - 0.14, 0.14, INK, 1.5, "Normal mesajlar");
+        const bg = ok.filter(big); ticks(s, bg.map((m) => X(m[0])), base - 0.52, 0.52, INK, 3, "Büyük mesajlar", (i) => 0.52 * (bg[i][3] / 3000));
+      } else {
+        const h = sc === "unexpected_topic" ? 0.24 : 0.4;
+        ticks(s, ok.map((m) => X(m[0])), base - 0.1 - h, h, INK, sc === "high_rate" ? 0.25 : 1.5, "Mesajlar");
+        ticks(s, bad.map((m) => X(m[0])), base - 0.06, 0.24, BLUE, 2.5, "İzinsiz konuya giden mesajlar");
+      }
+      DET.forEach(([k], i) => {
+        const e = D.events.filter((q) => q.scenario === sc && q.detector === k), hit = e.filter((q) => q.detected).length, rec = win(sc, k).recall;
+        const c = i === 1 ? BLUE : INK, bgc = i === 1 ? WHITE : TINT;
+        for (let j = 0; j < 6; j++) dot(s, cx[i] + 0.09 + j * 0.25, y + 0.24, 0.17, j < hit ? c : GREY, j < hit ? null : bgc);
+        T(s, "%" + nf(rec * 100), cx[i], y + 0.4, 1.5, 0.36, { fontSize: 17, bold: hit > 0, color: hit ? c : MUTED, valign: "middle" });
+      });
+    });
+    const yb = y0 + 4 * rh;
+    hline(s, L, yb - 0.03, RX - L, INK, 1.25);
+    T(s, "Normal trafikte yanlış uyarı verilen pencere", L, yb, 5.6, 0.5, { fontSize: 16, valign: "middle" });
+    DET.forEach(([k], i) => { const f = win("all_scenarios", k).fpr * 100; T(s, f ? "%" + nf(f, 2) : "0", cx[i], yb, 1.6, 0.5, { fontSize: 18, bold: true, color: i === 1 ? BLUE : INK, valign: "middle" }); });
+    T(s, "Isolation Forest, eğitimde gördüğü en uç değerin ötesini ayırt edemiyor; bu yüzden büyük mesajları kaçırdı.", L, 6.42, 11.9, 0.36, { fontSize: 16, bold: true, valign: "middle" });
+    source(s, "3 simülasyon oturumu, 24 olay. Soldaki çizimler sim_eval_04 kaydındaki mesaj zamanlarıdır.");
+  }
+
+  // ===================================================================== 7 B: alarm kuralı
+  const strip = (s, key, x, y, w, h) => {
+    const X = (t) => x + (t / D.t_max) * w, col = [GREEN, AMBER, RED];
+    D.strips[key].forEach(([a, b, l]) => { const hh = h * [0.3, 0.65, 1][l]; rect(s, X(a), y + h - hh, X(b) - X(a), hh, col[l], ["Yeşil", "Sarı", "Kırmızı"][l]); });
+  };
+  {
+    const s = slide("S", "Üst üste uyarı şartı yanlış alarmı\nüçte bire indirdi", "B deneyi");
+    const x = 3.0, w = RX - x, X = (t) => x + (t / D.t_max) * w;
+    T(s, "Senaryo etkin", L, 1.82, 2.2, 0.36, { fontSize: 15, color: MUTED, valign: "middle" });
+    D.intervals.forEach((iv) => rect(s, X(iv.start), 1.94, X(iv.end) - X(iv.start), 0.13, INK, "Senaryo: " + SCN[iv.scenario]));
+    T(s, "İlk kural", L, 2.24, 2.2, 0.36, { fontSize: 18, bold: true, fontFace: HEAD });
+    T(s, "her uyarı ışığı yakar", L, 2.56, 2.25, 0.3, { fontSize: 14 });
+    strip(s, "original", x, 2.25, w, 0.62);
+    T(s, "Yeni kural", L, 3.09, 2.2, 0.36, { fontSize: 18, bold: true, fontFace: HEAD, color: BLUE });
+    T(s, "üst üste uyarı arar", L, 3.41, 2.25, 0.3, { fontSize: 14 });
+    strip(s, "hybrid", x, 3.1, w, 0.62);
+    for (let m = 0; m <= 10; m += 2) T(s, m ? `${m}. dk` : "0", X(m * 60) - (m ? 0.4 : 0), 3.77, 0.8, 0.26, { fontSize: 12, color: MUTED, align: m ? "center" : "left" });
+    // rule legend drawn with lines
+    const ry = 4.28;
+    T(s, "Aynı cihaz, aynı dedektör:", L, ry, 2.9, 0.5, { fontSize: 16, bold: true, valign: "middle" });
+    [[1, "tek uyarı: kayıt", GREY, 3.65], [2, "üst üste 2: sarı", AMBER, 5.6], [3, "üst üste 3: kırmızı", RED, 7.75]].forEach(([k, t, c, xx]) => {
+      ticks(s, [...Array(k).keys()].map((i) => xx + i * 0.12), ry + 0.06, 0.38, c, 4.5, `${k} uyarı`);
+      T(s, t, xx + k * 0.12 + 0.08, ry, 2.5, 0.5, { fontSize: 16, valign: "middle" });
+    });
+    T(s, "İzinsiz konu: hemen sarı", 10.15, ry, 2.55, 0.5, { fontSize: 16, valign: "middle" });
+    const o = pol("original"), h = pol("hybrid"), pub = D.policy.find((r) => r.mode === "live_stored_state:all");
+    const cols = [
+      ["Yanlış alarm", nf(o.false_alarm_episodes_per_device_hour, 1), nf(h.false_alarm_episodes_per_device_hour, 1), "cihaz başına, saatte"],
+      ["Kırmızıya ulaşan senaryo", "18", "24", "toplam 24 senaryoda"],
+      ["Kırmızıya dönme süresi", nf(o.latency_red_median_s, 1), nf(h.latency_red_median_s, 1) + " sn", "ortanca; bedeli 2 sn gecikme"],
+      ["Senaryo yokken yeşil", "%" + nf(o.green_share_no_scenario * 100, 1), "%" + nf(h.green_share_no_scenario * 100, 1), `sistem çalışırken %${nf(pub.green_share_no_scenario * 100, 1)}; %95 hedefi tutmadı`],
+    ];
+    const cxs = [L, 3.55, 6.55, 9.45];
+    hline(s, L, 4.98, RX - L, GREY, 0.75);
+    cols.forEach(([a, b, c, d], i) => {
+      T(s, a, cxs[i], 5.1, 3, 0.34, { fontSize: 16, bold: true });
+      T(s, [{ text: b + " → ", options: { fontSize: 21, color: MUTED } }, { text: c, options: { fontSize: 38, bold: true, color: BLUE } }], cxs[i], 5.42, 3.2, 0.72, { fontFace: HEAD, valign: "middle" });
+      T(s, d, cxs[i], 6.18, i === 3 ? 3.1 : 2.6, 0.6, { fontSize: 15, bold: i === 3 });
+    });
+    source(s, "Şeritler: sim_eval_04. Sayılar: 3 oturumun tamamı, ilk kural → yeni kural.");
+  }
+
+  // ===================================================================== 8 Canlı gösterim
+  pres.addSection({ title: "Canlı gösterim" });
+  {
+    const s = slide("H", "Şimdi aynı sistemi gerçek bir ESP32 ile izleyelim", "Canlı gösterim");
+    // schematic: 1 msg/s, 20 msg/s for 20 s, 1 msg/s
+    const T1 = 14, T2 = 34, TE = 56, X = (t) => (t / TE) * W, reg = [], bur = [];
+    for (let t = 0.6; t < T1; t += 1) reg.push(X(t));
+    for (let t = T1; t < T2; t += 0.05 * 2) bur.push(X(t));
+    for (let t = T2 + 0.6; t < TE; t += 1) reg.push(X(t));
+    ticks(s, reg, 2.0, 1.0, WHITE, 1.75, "Normal mesajlar (şematik)");
+    ticks(s, bur, 2.0, 1.0, WHITE, 1.25, "Senaryo mesajları (şematik)");
+    const seg = [[0, T1 + 2, GREEN], [T1 + 2, T1 + 3.4, AMBER], [T1 + 3.4, T2 + 13, RED], [T2 + 13, TE, GREEN]];
+    seg.forEach(([a, b, c]) => { const hh = c === GREEN ? 0.13 : c === AMBER ? 0.27 : 0.4; rect(s, X(a), 3.55 - hh, X(b) - X(a), hh, c, "Alarm ışığı (şematik)"); });
+    const cap = (x, a, b) => { T(s, a, x, 3.68, 4.2, 0.4, { fontSize: 19, bold: true, fontFace: HEAD, color: WHITE }); T(s, b, x, 4.05, 3.9, 0.36, { fontSize: 15, color: WHITE }); };
+    cap(L, "Normal", "saniyede yaklaşık 1 mesaj");
+    cap(X(T1), "Senaryo", "20 saniye boyunca saniyede 20 mesaj");
+    cap(X(T2) + 0.4, "Normale dönüş", "son uyarıdan 10 saniye sonra yeşil");
+    T(s, "Şematik çizim, ölçüm değildir", 8.6, 1.62, RX - 8.6, 0.3, { fontSize: 13, color: WHITE, align: "right" });
+    hline(s, L, 4.75, RX - L, GREY, 0.75);
+    T(s, "Gerçek olan", L, 4.92, 5.5, 0.5, { fontSize: 24, bold: true, fontFace: HEAD, color: WHITE, valign: "middle" });
+    T(s, "ESP32, Wi-Fi bağlantısı, MQTT mesajları, mesajların zamanlaması, tespit ve ekrandaki alarm", L, 5.45, 5.5, 0.8, { fontSize: 18, color: WHITE });
+    T(s, "Yapay olan", 6.95, 4.92, 5.6, 0.5, { fontSize: 24, bold: true, fontFace: HEAD, color: PALE, valign: "middle" });
+    T(s, "Sıcaklık ve nem değerleri. DHT22 okunamadı; değerleri ESP32 üretiyor, dedektörler kullanmıyor.", 6.95, 5.45, 5.65, 0.8, { fontSize: 18, color: WHITE });
+    T(s, "Donanımda başarım ölçmedik; bu yüzden ESP32 için başarı oranı vermiyoruz.", L, 6.42, 11.9, 0.4, { fontSize: 18, bold: true, color: WHITE, valign: "middle" });
+  }
+
+  // ===================================================================== 9 Sonuç
+  pres.addSection({ title: "Kapanış" });
+  {
+    const s = slide("N", "Ne bulduk, neyi söyleyemiyoruz?", "Kapanış");
+    const yy = [1.62, 3.2, 4.78, 6.28];
+    rect(s, 0, yy[1], W, yy[2] - yy[1], TINT, "Simülasyon zemini");
+    rect(s, 0, yy[2], W, yy[3] - yy[2], INK, "Gerçek cihaz zemini");
+    T(s, "Bulgu", 4.95, 1.2, 3.6, 0.32, { fontSize: 15, color: MUTED, valign: "middle" });
+    T(s, "Sınırı", 9.0, 1.2, 3.6, 0.32, { fontSize: 15, color: MUTED, valign: "middle" });
+    hline(s, 0, yy[0], W, GREY, 0.75);
+    const rows = [
+      ["A", "çevrimdışı\nveri", "0,937", "En yüksek makro F1 (Random Forest); kopyalar ve çelişkili satırlar çıkarıldıktan sonra", "Tek laboratuvarın verisi. Benzer kayıtların etkisini tümüyle dışlayamıyoruz.", INK, BLUE],
+      ["B", "simülasyon", "24/24", "Senaryoların hepsi kırmızı alarma ulaştı, yanlış alarm üçte bire indi", "Senaryo yokken yeşil %92,8; hedef %95’ti. Senaryoları kendimiz tasarladık.", INK, BLUE],
+      ["B", "gerçek cihaz", "ESP32", "Gerçek cihazla canlı gösterim; mesajdan alarma aynı yazılım", "Başarım ölçülmedi. Sıcaklık ve nem değerleri yapay.", WHITE, WHITE],
+    ];
+    rows.forEach(([a, b, num, f, l, c, cb], i) => {
+      const y = yy[i], h = yy[i + 1] - y;
+      T(s, a, L, y, 0.5, h, { fontSize: 36, bold: true, fontFace: HEAD, color: cb, valign: "middle" });
+      T(s, b, L + 0.55, y, 1.3, h, { fontSize: 14, color: c, valign: "middle" });
+      T(s, num, 2.65, y, 2.2, h, { fontSize: 42, bold: true, fontFace: HEAD, color: cb, valign: "middle" });
+      T(s, f, 4.95, y, 3.7, h, { fontSize: 17, color: c, valign: "middle" });
+      T(s, l, 9.0, y, 3.65, h, { fontSize: 17, color: c, valign: "middle" });
+    });
+    T(s, [{ text: "Sırada:  ", options: { bold: true, color: BLUE } }, { text: "donanımda ölçüm, daha uzun kayıtlar ve cihaz kimliğini broker’da doğrulama" }], L, 6.42, 11.9, 0.42, { fontSize: 18, valign: "middle" });
+  }
+
+  // ===================================================================== 10 Kapanış
+  {
+    n = 10;
+    const s = pres.addSlide({ masterName: "Kapak", sectionTitle: "Kapanış" });
+    raster(s, D.calm, 40, 78, null);
+    T(s, "Aynı üç sanal cihaz, bu kez yalnızca normal trafik (simülasyon kaydı).", L, 3.84, 11.9, 0.32, { fontSize: 14, color: MUTED });
+    s.addText("Teşekkürler", { placeholder: "title" });
+    [["Kerem Yılmaz", "B deneyi ve donanım"], ["Muhammet Burak Asarcıklı", "A deneyi ve veri"]].forEach(([a, b], i) => {
+      T(s, a, 8.75, 4.55 + i * 0.98, 3.9, 0.4, { fontSize: 21, bold: true, fontFace: HEAD });
+      T(s, b, 8.75, 4.95 + i * 0.98, 3.9, 0.32, { fontSize: 15, color: MUTED });
+    });
+    T(s, "İstanbul Medeniyet Üniversitesi, Bilgisayar Mühendisliği", L, 6.2, 7.4, 0.35, { fontSize: 15, color: MUTED });
+    s.addNotes(NOTES[10]);
+  }
+
+  // ##################################################################### Yedek slaytlar
+  const B = "Yedek slaytlar";
+  pres.addSection({ title: B });
+
+  // 11 Kaynakça
+  {
+    const s = slide("N", "Kaynakça", B);
+    const refs = [
+      ["Arp2022", "D. Arp ve ark., “Dos and Don’ts of Machine Learning in Computer Security,” USENIX Security 2022, ss. 3971–3988."],
+      ["Breiman2001", "L. Breiman, “Random Forests,” Machine Learning 45(1):5–32, 2001. doi:10.1023/A:1010933404324"],
+      ["Chandola2009", "V. Chandola, A. Banerjee, V. Kumar, “Anomaly Detection: A Survey,” ACM Computing Surveys 41(3), 2009. doi:10.1145/1541880.1541882"],
+      ["Chen2016", "T. Chen, C. Guestrin, “XGBoost: A Scalable Tree Boosting System,” KDD ’16, 2016. doi:10.1145/2939672.2939785"],
+      ["Hindy2021", "H. Hindy ve ark., “Machine Learning Based IoT Intrusion Detection System: An MQTT Case Study,” INC 2020, LNNS 180, ss. 73–84, 2021. doi:10.1007/978-3-030-64758-2_6"],
+      ["Kolias2017", "C. Kolias, G. Kambourakis, A. Stavrou, J. Voas, “DDoS in the IoT: Mirai and Other Botnets,” Computer 50(7):80–84, 2017. doi:10.1109/MC.2017.201"],
+      ["Liu2008", "F. T. Liu, K. M. Ting, Z.-H. Zhou, “Isolation Forest,” ICDM 2008, ss. 413–422. doi:10.1109/ICDM.2008.17"],
+      ["MQTT311", "A. Banks, R. Gupta (ed.), MQTT Version 3.1.1, OASIS Standard, 29 Ekim 2014."],
+      ["Neto2023", "E. C. P. Neto ve ark., “CICIoT2023: A Real-Time Dataset and Benchmark for Large-Scale Attacks in IoT Environment,” Sensors 23(13):5941, 2023. doi:10.3390/s23135941"],
+      ["Pedregosa2011", "F. Pedregosa ve ark., “Scikit-learn: Machine Learning in Python,” JMLR 12:2825–2830, 2011."],
+      ["Sommer2010", "R. Sommer, V. Paxson, “Outside the Closed World: On Using Machine Learning for Network Intrusion Detection,” IEEE S&P 2010, ss. 305–316. doi:10.1109/SP.2010.25"],
+      ["Vaccari2020", "I. Vaccari ve ark., “MQTTset, a New Dataset for Machine Learning Techniques on MQTT,” Sensors 20(22):6578, 2020. doi:10.3390/s20226578"],
+    ];
+    refs.forEach(([k, t], i) => {
+      const x = i < 6 ? L : 6.9, y = 1.3 + (i % 6) * 0.94;
+      T(s, k, x, y, 1.35, 0.3, { fontSize: 13, bold: true, color: BLUE });
+      T(s, t, x + 1.4, y, 4.35, 0.9, { fontSize: 12 });
+    });
+    s.addNotes("[YEDEK] Kaynaklar docs/references.md dosyasında. Her biri 4 Aralık 2026'da yayıncının ya da dizinin kaydıyla karşılaştırıldı.");
+  }
+
+  // 12 MQTT konu ağacı
+  {
+    const s = slide("S", "Hangi mesaj hangi konuya gidiyor?", B, "simülasyon ve ESP32");
+    const mono = { fontFace: "Consolas", fontSize: 17, valign: "middle" };
+    const rows = [
+      ["dev/<cihaz>/telemetry", "Olağan ölçüm mesajı", "izinli", INK],
+      ["dev/<cihaz>/status", "Yaklaşık 30 saniyede bir durum mesajı", "izinli", INK],
+      ["dev/<cihaz>/cmd/exec …", "İzinsiz konu senaryosu", "kural uyarır", BLUE],
+      ["control/<cihaz>/scenario", "Senaryonun başı ve sonu", "dedektörlere gitmez", MUTED],
+      ["alarm/state", "Alarm durumu, 2 saniyede bir", "ekran bunu dinler", INK],
+    ];
+    T(s, "iotguard/", L, 3.15, 1.4, 0.4, { ...mono, bold: true });
+    const vy = (i) => 1.9 + i * 0.66;
+    vline(s, 2.25, vy(0) + 0.2, vy(4) - vy(0), INK, 1.5); hline(s, 2.02, 3.35, 0.23, INK, 1.5);
+    rows.forEach(([t, d, st, c], i) => {
+      hline(s, 2.25, vy(i) + 0.2, 0.3, INK, 1.5);
+      T(s, t, 2.65, vy(i), 3.5, 0.4, { ...mono, color: c });
+      T(s, d, 6.25, vy(i), 4.1, 0.4, { fontSize: 16, valign: "middle" });
+      T(s, st, 10.4, vy(i), 2.25, 0.4, { fontSize: 16, bold: true, color: c, valign: "middle" });
+    });
+    hline(s, L, 5.35, RX - L, GREY, 0.75);
+    T(s, "Ne görebiliyoruz?", L, 5.5, 5.4, 0.4, { fontSize: 19, bold: true, fontFace: HEAD });
+    T(s, "Broker’ın ilettiği mesajın konusunu, boyutunu ve geliş zamanını. Paket düzeyinde saldırı tespiti yapmıyoruz.", L, 5.92, 5.5, 0.8, { fontSize: 16 });
+    T(s, "Neyi göremiyoruz?", 6.95, 5.5, 5.4, 0.4, { fontSize: 19, bold: true, fontFace: HEAD });
+    T(s, "Mesajı gerçekte kimin gönderdiğini. Cihazı konu adından tanıdığımız için ad taklidini fark edemeyiz.", 6.95, 5.92, 5.65, 0.8, { fontSize: 16 });
+    s.addNotes("[YEDEK] Alarm durumu QoS 1 ve retained olarak yayınlanır. İzleme programı kapanırsa ya da bağlantı koparsa Last Will mesajı durumu 'offline' yapar. 6 saniye mesaj gelmezse ekran durumu geçersiz sayar. control konusunun dedektörlere gitmediği birim testiyle denetleniyor [MQTT311].");
+  }
+
+  // 13 Bölme ve kestirme denetimi
+  {
+    const s = slide("A", "Veriyi nasıl böldük, kestirmeleri nasıl aradık?", B);
+    const blk = (y, h, a, b, c) => { T(s, h, L, y, 5.3, 0.4, { fontSize: 20, bold: true, fontFace: HEAD, color: BLUE }); T(s, [{ text: a, options: { fontSize: 16, breakLine: true } }, { text: b, options: { fontSize: 15, color: MUTED, breakLine: true } }, { text: c, options: { fontSize: 14, bold: true } }], L, y + 0.45, 5.5, 1.75, { paraSpaceAfter: 6 }); };
+    blk(1.45, "Rastgele bölme", "34 sınıfın oranı korunarak satırlar rastgele dağıtıldı.", "Aynı kaydın komşu satırları hem eğitimde hem testte olabilir.", "463.281 / 99.275 / 99.275 satır");
+    blk(3.85, "Kayda göre bölme", "17 sınıfta dosyalar, 17 sınıfta aynı dosyanın zaman dilimleri ayrıldı.", "Aynı laboratuvarın görülmemiş kayıtlarını sınar; başka bir ağı değil.", "457.784 / 102.875 / 101.172 satır");
+    T(s, "Birebir aynı satır iki tarafta birden yok. Çok benzer satırlar ise kaldı: testte rastgele bölmede %42,6, kayda göre bölmede %39,6.", L, 6.0, 5.5, 0.9, { fontSize: 15, bold: true });
+    T(s, "Tek öznitelik, tek başına ne kadar ayırıyor?", 6.95, 1.45, 5.7, 0.4, { fontSize: 18, bold: true, fontFace: HEAD });
+    const f = D.audit_S2.slice().reverse();
+    s.addChart(pres.charts.BAR, [{ name: "Doğrulama makro F1 × 1000", labels: f.map((r) => r[0]), values: f.map((r) => Math.round(r[1] * 1000)) }], { ...chart, x: 6.85, y: 1.85, w: 5.85, h: 3.75, barDir: "bar", chartColors: [HEX.blue], valAxisMinVal: 0, valAxisMaxVal: 1000, barGapWidthPct: 45, catAxisLabelFontSize: 13, dataLabelFormatCode: '"0,"000', dataLabelPosition: "outEnd", altText: "En güçlü sekiz özniteliğin tek başına makro F1 değeri" });
+    T(s, "Kestirme saydığımız sınır 0,95’ti; hiçbir öznitelik ulaşmadı. Yine de satırdaki paket sayısına bağlı altı özniteliği çıkardık; makro F1 en fazla 0,006 değişti.", 6.95, 5.65, 5.7, 1.0, { fontSize: 15 });
+    source(s, "Grafik: kayda göre bölme, doğrulama kümesi, 3 düzeyli karar ağacı.");
+    s.addNotes("[YEDEK] Satır sayıları eğitim / doğrulama / test sırasıyla. Kaynak: split_report.json, shortcut_audit.csv, feature_sets.json. Çıkarılan altı öznitelik: Number, Tot sum, ack_count, syn_count, fin_count, rst_count. Liste, deneylerden önce tanımlara bakılarak belirlendi. Çok benzer satır oranı test kümesinde rastgele bölmede %42,6, kayda göre bölmede %39,6. Birkaç özniteliğin birlikte oluşturduğu kestirmeler dışlanamaz [Arp2022].");
+  }
+
+  // 14 Saldırı türleri: dumbbell
+  {
+    const s = slide("A", "Yoğun saldırılar kolay, sessiz saldırılar zor", B);
+    T(s, [{ text: "Doğru sınıflanan test satırlarının oranı, kayda göre bölme.   ", options: { color: MUTED } }, { text: "Random Forest", options: { bold: true } }, { text: "   XGBoost", options: { bold: true, color: BLUE } }], L, 1.15, 10.2, 0.4, { fontSize: 16, valign: "middle" });
+    const cats = [["DDoS", "DDoS"], ["DoS", "DoS"], ["Mirai", "Mirai"], ["Benign", "Normal trafik"], ["Spoofing", "Kimlik sahteciliği (Spoofing)"], ["BruteForce", "Parola deneme (BruteForce)"], ["Web", "Web saldırıları"], ["Recon", "Keşif (Recon)"]];
+    const x0 = 5.6, x1 = 12.1, X = (v) => x0 + v * (x1 - x0), y0 = 2.15, rh = 0.53;
+    [0, 0.25, 0.5, 0.75, 1].forEach((v) => { vline(s, X(v), 2.0, rh * 8 + 0.05, GREY, 0.5); T(s, "%" + v * 100, X(v) - 0.4, 1.68, 0.8, 0.28, { fontSize: 13, color: MUTED, align: "center" }); });
+    cats.forEach(([c, name], i) => {
+      const y = y0 + i * rh + 0.18, a = cat("random_forest", c), b = cat("xgboost", c), few = a.n_test < 100;
+      T(s, name, L, y - 0.22, 3.4, 0.44, { fontSize: 16, bold: few ? false : i > 2, valign: "middle" });
+      T(s, nf(a.n_test) + " satır", 4.0, y - 0.22, 1.35, 0.44, { fontSize: 13, color: MUTED, align: "right", valign: "middle" });
+      if (Math.abs(a.rate - b.rate) > 0.005) hline(s, X(Math.min(a.rate, b.rate)), y, Math.abs(a.rate - b.rate) * (x1 - x0), INK, 2);
+      dot(s, X(a.rate), y, 0.2, INK); dot(s, X(b.rate), y, i < 3 ? 0.11 : 0.2, BLUE);
+      if (i > 2) {
+        const lo = a.rate < b.rate ? a : b, hi = a.rate < b.rate ? b : a;
+        T(s, "%" + nf(lo.rate * 100, i === 3 ? 1 : 0), X(lo.rate) - 0.75, y - 0.18, 0.6, 0.36, { fontSize: 14, align: "right", valign: "middle", color: lo === b ? BLUE : INK });
+        T(s, "%" + nf(hi.rate * 100, i === 3 ? 1 : 0), X(hi.rate) + 0.15, y - 0.13, i === 3 ? 0.55 : 0.42, 0.26, { fill: { color: WHITE }, fontSize: 14, valign: "middle", color: hi === b ? BLUE : INK });
+      }
+    });
+    T(s, "Web ve parola deneme saldırılarında 100’den az test satırı var; bu iki sonuç gürültülü.", L, 6.45, 11.9, 0.36, { fontSize: 16, bold: true });
+    s.addNotes("[YEDEK] Kaynak: per_label_test.csv, 33 öznitelikli set. Normal trafikte oran, yanlış alarm verilmeyen satırların payı. DDoS, DoS ve Mirai'de iki model de saldırıların en az %99,9'unu yakalıyor. 1.000 satır için çıkarım süresi: Random Forest 1,14 ms, XGBoost 0,97 ms, karar ağacı 0,05 ms.");
+  }
+
+  // 15 A'nın sınırları
+  {
+    const s = slide("A", "A deneyi neyi göstermiyor?", B);
+    const it = [
+      ["Başka bir ağda da çalışacağını", "Verinin tamamı 105 cihazlık tek bir laboratuvardan geliyor."],
+      ["Benzer kayıtların sonucu etkilemediğini", "Kopyaları çıkardık ama satırlarda cihaz kimliği ve zaman bilgisi yok; kayıt düzeyindeki sızıntıyı tümüyle dışlayamayız."],
+      ["Modelin yalnızca saldırı davranışını öğrendiğini", "Bilinen kestirmeleri tek tek aradık. Birkaç özniteliğin birlikte oluşturduğu kestirmeler kalmış olabilir."],
+      ["DDoS ile DoS’un ayırt edilebildiğini", "32.215 grupta ölçümler aynı, etiketler farklıydı; çoğu aynı saldırının DDoS ve DoS sürümleri."],
+      ["Makaledeki sonuçtan iyi ya da kötü olduğunu", "Veri sürümü, bölme yöntemi ve ölçüt farklı [Neto2023]."],
+      ["B deneyindeki sistemin başarılı olduğunu", "Veri, izlenen katman ve öğrenme biçimi farklı."],
+    ];
+    it.forEach(([a, b], i) => {
+      const y = 1.4 + i * 0.92;
+      if (i) hline(s, L, y - 0.08, RX - L, GREY, 0.5);
+      T(s, a, L, y, 5.0, 0.76, { fontSize: 18, bold: true, fontFace: HEAD, valign: "middle" });
+      T(s, b, 6.0, y, 6.63, 0.76, { fontSize: 16, valign: "middle" });
+    });
+    s.addNotes("[YEDEK] Makale, rastgele bölmeyle Random Forest için 0,9968 ikili doğruluk veriyor [Neto2023]. Bizim verimiz 39 öznitelikli sürüm; kopyalar çıkarıldı ve makro F1 raporlandı. Bu yüzden iki sonucu kıyaslamıyoruz.");
+  }
+
+  // 16 Test ortamı
+  {
+    const s = slide("S", "Dedektörler neye bakıyor, neyle sınandı?", B);
+    T(s, "8 öznitelik", L, 1.3, 5, 0.4, { fontSize: 20, bold: true, fontFace: HEAD, color: BLUE });
+    T(s, "Cihaz başına son 5 saniye, her saniye yeniden", L, 1.7, 5, 0.32, { fontSize: 14, color: MUTED });
+    const f = [["message_count", "mesaj sayısı"], ["total_payload_bytes", "toplam boyut"], ["mean_payload", "ortalama boyut"], ["std_payload", "boyuttaki değişkenlik"], ["mean_iat", "ortalama mesaj aralığı"], ["std_iat", "aralıktaki değişkenlik"], ["unique_topics", "farklı konu sayısı"], ["unexpected_topic_ratio", "izinsiz konu oranı"]];
+    f.forEach(([a, b], i) => { const y = 2.15 + i * 0.41; T(s, b, L, y, 2.55, 0.36, { fontSize: 16, valign: "middle" }); T(s, a, 3.25, y, 2.7, 0.36, { fontSize: 13, fontFace: "Consolas", color: MUTED, valign: "middle" }); });
+    vline(s, 6.3, 1.4, 4.0, GREY, 0.75);
+    T(s, "4 senaryo", 6.65, 1.3, 5, 0.4, { fontSize: 20, bold: true, fontFace: HEAD, color: BLUE });
+    T(s, "Normalde: saniyede yaklaşık 1 mesaj, ölçüm mesajı 88 bayt", 6.65, 1.7, 6, 0.32, { fontSize: 14, color: MUTED });
+    const sc = [["Çok sık mesaj", "saniyede 20 mesaj", "Örnek: mesaj taşkını (DoS)", "20 sn"], ["Çok büyük mesaj", "mesaj başına 1.500–3.000 bayt", "Örnek: veri sızdırma, tampon zorlama", "20 sn"], ["İzinsiz konu", "saniyede 1 ek mesaj, ör. cmd/exec", "Örnek: yetkisiz komut gönderme", "20 sn"], ["Düzensiz aralık", "50 ms arayla 5 mesaj, 4–7 sn sessizlik", "Örnek: patlamalı, gizlenen trafik", "30 sn"]];
+    sc.forEach(([a, b, e, c], i) => { const y = 2.15 + i * 0.82; if (i) hline(s, 6.65, y - 0.04, RX - 6.65, GREY, 0.5); T(s, a, 6.65, y, 1.95, 0.72, { fontSize: 16, bold: true, valign: "middle" }); T(s, [{ text: b, options: { breakLine: true } }, { text: e, options: { color: MUTED } }], 8.65, y, 3.35, 0.72, { fontSize: 14, valign: "middle" }); T(s, c, 11.9, y, 0.73, 0.72, { fontSize: 16, align: "right", valign: "middle" }); });
+    hline(s, L, 5.75, RX - L, INK, 1.25);
+    [["Eğitim", "20 dakika normal trafik"], ["Eşik belirleme", "ayrı bir 20 dakikalık normal kayıt, skorların %99’luk dilimi"], ["Değerlendirme", "3 oturum, 24 senaryo olayı"]].forEach(([a, b], i) => { const x = [L, 4.1, 9.1][i]; T(s, a, x, 5.9, 3.5, 0.36, { fontSize: 17, bold: true, fontFace: HEAD }); T(s, b, x, 6.27, [3.1, 4.6, 3.5][i], 0.6, { fontSize: 15 }); });
+    s.addNotes("[YEDEK] Kaynak: configs/testbed.toml, src/iotguard/testbed/features.py. Simülatörün ölçüm mesajları sabit uzunluktadır; ilk sürümde sayaç büyüdükçe mesaj da uzuyordu ve model davranışı değil çalışma süresini öğrenebilirdi. Zaman bilgisi, mesajın izleme programına ulaştığı andır. İzinsiz konular: cmd/exec, config/dump, debug/shell, ota/upload. Örnekler senaryonun neye benzediğini anlatır; gerçek saldırı verisi değildir.");
+  }
+
+  // 17 Oturum zaman çizelgesi
+  {
+    const s = slide("S", "Bir oturumun on iki dakikası", B);
+    T(s, [{ text: "Çizgi: cihazın Isolation Forest skoru.  Kesikli çizgi: eşik.  ", options: { color: MUTED } }, { text: "Mavi alan: senaryo.", options: { color: BLUE, bold: true } }], L, 1.15, 10.2, 0.36, { fontSize: 15 });
+    const x = 1.9, w = RX - x, X = (t) => x + (t / D.t_max) * w;
+    T(s, "Alarm", L, 1.72, 1.1, 0.32, { fontSize: 15, bold: true, valign: "middle" });
+    strip(s, "hybrid", x, 1.66, w, 0.42);
+    DEV.forEach((d, i) => {
+      const y = 2.42 + i * 1.32, h = 1.0, lo = 0.35, hi = 0.8, Y = (v) => h - ((v - lo) / (hi - lo)) * h;
+      T(s, d, L, y, 1.1, h, { fontSize: 15, bold: true, valign: "middle" });
+      D.intervals.filter((v) => v.dev === d).forEach((v) => { rect(s, X(v.start), y, X(v.end) - X(v.start), h, PALE, SCN[v.scenario]); T(s, SCN[v.scenario], X((v.start + v.end) / 2) - 0.95, y - 0.25, 1.9, 0.24, { fontSize: 12, color: BLUE, bold: true, align: "center" }); });
+      const p = D.if_scores[d];
+      poly(s, p.map(([t, v], j) => ({ x: X(t) - x, y: Y(v), moveTo: j === 0 })), x, y, w, h, { color: INK, width: 1 }, `${d} skoru`);
+      hline(s, x, y + Y(D.if_threshold), w, INK, 1, "dash");
+    });
+    for (let m = 0; m <= 10; m += 2) T(s, m ? `${m}. dk` : "0", X(m * 60) - (m ? 0.4 : 0), 6.12, 0.8, 0.26, { fontSize: 12, color: MUTED, align: m ? "center" : "left" });
+    T(s, "Skor, senaryo yokken de eşiği aşabiliyor. Aşmalar üst üste gelince ışık boşuna yanıyor.", L, 6.45, 11.9, 0.4, { fontSize: 16, bold: true, valign: "middle" });
+    source(s, "Oturum: sim_eval_04 (simülasyon).");
+    s.addNotes("[YEDEK] Veri: window_scores.csv.gz, sim_eval_04. Çok büyük mesaj senaryosunda Isolation Forest skoru eşiği aşmıyor; alarmı z-skoru veriyor. Eşik 0,712.");
+  }
+
+  // 18 İzleme ekranı
+  {
+    const s = slide("S", "İzleme ekranı", B);
+    const h = 5.35, w = (h * 2400) / 1670, y = 1.3;
+    s.addImage({ path: path.join(__dirname, "assets/dashboard_live_alarm.png"), x: L, y, w, h, altText: "Canlı izleme sayfası: sim02 cihazında çok sık mesaj senaryosu, alarm kırmızı" });
+    const rx = L + w + 0.35, rw = RX - rx;
+    s.addImage({ path: path.join(__dirname, "assets/dashboard_event_history.png"), x: rx, y: 1.6, w: rw, h: (rw * 1410) / 2400, altText: "Olay geçmişi sayfası: üç dedektör olayı" });
+    T(s, "Solda canlı izleme: alarm ışığı, cihazlar, mesaj hızı ve her dedektörün skoru.", rx, 4.2, rw, 1.0, { fontSize: 16 });
+    T(s, "Üstte olay geçmişi: hangi dedektör, ne zaman, ne kadar süre uyardı?", rx, 5.2, rw, 0.9, { fontSize: 16 });
+    source(s, "11 Aralık 2026 simülasyon gösteriminden ekran görüntüleri; değerlendirme verisi değildir.");
+    s.addNotes("[YEDEK] Canlı gösterim açılmazsa bu ekran görüntülerini kullan ve simülasyon olduğunu söyle. Oturum: sim_demo_slides_20261211. Ekran yalnızca bu bilgisayardan (127.0.0.1) açılır ve veri tabanını salt okunur kullanır.");
+  }
+
+  // 19 Güvenlik
+  {
+    const s = slide("S", "Senaryolar sınırlı ve yalnızca kendi ağımızda", B, "simülasyon ve ESP32");
+    T(s, "Kullandığımız değer ve yazılımın izin verdiği üst sınır", L, 1.3, 8, 0.36, { fontSize: 16, color: MUTED });
+    [["Mesaj hızı", 20, 50, "saniyede 20 mesaj", "sınır 50"], ["Mesaj boyutu", 3000, 4096, "en çok 3.000 bayt", "sınır 4.096"], ["Süre", 30, 60, "en çok 30 saniye", "sınır 60"]].forEach(([a, v, m, t, lim], i) => {
+      const y = 1.95 + i * 0.82, x = 3.0, w = 8.05;
+      T(s, a, L, y, 2.2, 0.5, { fontSize: 18, bold: true, fontFace: HEAD, valign: "middle" });
+      rect(s, x, y + 0.05, w, 0.4, WHITE, "Üst sınır"); rect(s, x, y + 0.05, (w * v) / m, 0.4, BLUE, "Kullanılan değer");
+      T(s, t, x + 0.15, y + 0.05, 3, 0.4, { fontSize: 15, bold: true, color: WHITE, valign: "middle" });
+      T(s, lim, x + w + 0.12, y, 1.5, 0.5, { fontSize: 17, bold: true, valign: "middle" });
+    });
+    hline(s, L, 4.6, RX - L, GREY, 0.75);
+    const q = [["Ağ", "Trafik yalnızca kendi broker’ımıza gider: simülasyonda aynı bilgisayara, ESP32’de yalıtılmış erişim noktasına."], ["Erişim", "ESP32 ağındaki broker kullanıcı adı ve parola ister. Parolalar kod deposunda tutulmaz."], ["Etiket", "Senaryo bilgisi dedektörlere ulaşmaz; bu, birim testiyle denetlenir."]];
+    q.forEach(([a, b], i) => { const x = L + i * 4.1; T(s, a, x, 4.8, 3.6, 0.4, { fontSize: 19, bold: true, fontFace: HEAD, color: BLUE }); T(s, b, x, 5.22, 3.6, 1.4, { fontSize: 16 }); });
+    s.addNotes("[YEDEK] Sınırlar configs/testbed.toml [limits] bölümünde; her oturumdan önce denetlenir. ESP32 yazılımında aynı sınırlar derleme sırasında denetlenir (static_assert). Üçüncü taraf hiçbir sisteme trafik gönderilmedi.");
+  }
+
+  // 20 Karışıklık matrisleri
+  {
+    const s = slide("A", "Hatalar nerede yapılıyor?", B);
+    T(s, "Kayda göre bölme, test kümesi: 6.287 normal, 94.885 saldırı satırı. Koyu: doğru karar, açık: hata.", L, 1.15, 10.2, 0.6, { fontSize: 15, color: MUTED });
+    [["dummy", "Hep “saldırı”"], ["decision_tree", "Karar ağacı"], ["random_forest", "Random Forest"], ["xgboost", "XGBoost"]].forEach(([k, name], i) => {
+      const m = met("S2_capture", k), c = 1.24, x = 2.15 + i * 2.68, y = 2.75;
+      T(s, name, x, 1.95, 2.5, 0.4, { fontSize: 18, bold: true, fontFace: HEAD });
+      T(s, "“normal”", x, 2.38, c, 0.3, { fontSize: 13, color: MUTED, align: "center" }); T(s, "“saldırı”", x + c, 2.38, c, 0.3, { fontSize: 13, color: MUTED, align: "center" });
+      const cell = (cx, cy, v, tot, ok) => s.addText([{ text: "%" + nf((v / tot) * 100, 1), options: { fontSize: 20, bold: true, breakLine: true } }, { text: nf(v), options: { fontSize: 13 } }], { shape: S.RECTANGLE, x: cx, y: cy, w: c - 0.04, h: c - 0.04, fill: { color: ok ? (v ? BLUE : GREY) : TINT }, color: ok && v ? WHITE : INK, align: "center", valign: "middle", margin: 0, fontFace: HEAD, objectName: name });
+      const N0 = m.tn + m.fp, N1 = m.fn + m.tp;
+      cell(x, y, m.tn, N0, true); cell(x + c, y, m.fp, N0, false); cell(x, y + c, m.fn, N1, false); cell(x + c, y + c, m.tp, N1, true);
+    });
+    T(s, "modelin kararı", 0.5, 2.38, 1.5, 0.3, { fontSize: 13, color: MUTED, align: "right" });
+    T(s, "gerçekte\nnormal", L, 2.75, 1.3, 1.2, { fontSize: 15, valign: "middle", align: "right" }); T(s, "gerçekte\nsaldırı", L, 3.99, 1.3, 1.2, { fontSize: 15, valign: "middle", align: "right" });
+    T(s, "Random Forest 437, XGBoost 157 normal satıra yanlış alarm veriyor. Buna karşılık Random Forest 1.122, XGBoost 1.610 saldırıyı kaçırıyor.", L, 5.7, 11.6, 0.8, { fontSize: 19, bold: true, fontFace: HEAD });
+    s.addNotes("[YEDEK] Kaynak: metrics.csv, kayda göre bölme, 33 öznitelikli set. Yüzdeler satır içinde: gerçek sınıfın ne kadarı hangi kararı aldı.");
+  }
+
+  // 21 Gecikme
+  {
+    const s = slide("S", "Uyarı, senaryodan ne kadar sonra geliyor?", B);
+    T(s, "Her nokta bir olay: senaryonun başlamasından o dedektörün ilk uyarısına kadar geçen süre. Dik çizgi ortanca.", L, 1.15, 10.2, 0.6, { fontSize: 15, color: MUTED });
+    const x0 = 5.6, x1 = 12.3, X = (v) => x0 + (v / 4) * (x1 - x0), y0 = 2.3; let y = y0;
+    const pts = Object.keys(SCN).flatMap((sc) => DET.map(([k, nm]) => ({ sc, k, nm, e: D.events.filter((q) => q.scenario === sc && q.detector === k && q.detected) })));
+    const rh = 0.33, gh = 0.14, H = 12 * rh + 3 * gh;
+    for (let v = 0; v <= 4; v++) { vline(s, X(v), y0 - 0.05, H + 0.1, GREY, 0.5); T(s, v ? `${v} sn` : "0", X(v) - 0.4, y0 - 0.37, 0.8, 0.28, { fontSize: 13, color: MUTED, align: "center" }); }
+    pts.forEach((p, i) => {
+      if (i % 3 === 0) { if (i) { y += gh; } T(s, SCN[p.sc], L, y, 2.4, 3 * rh, { fontSize: 17, bold: true, fontFace: HEAD, valign: "middle" }); }
+      T(s, p.nm, 3.5, y, 1.9, rh, { fontSize: 14, valign: "middle", color: p.k === "baseline_zscore" ? BLUE : INK });
+      const c = p.k === "baseline_zscore" ? BLUE : INK, l = p.e.map((q) => q.latency_s).sort((a, b) => a - b);
+      if (!l.length) T(s, "yakalamadı", X(0) + 0.1, y, 3, rh, { fontSize: 13, italic: true, color: MUTED, valign: "middle" });
+      else { l.forEach((v) => s.addShape(S.OVAL, { x: X(v) - 0.07, y: y + rh / 2 - 0.07, w: 0.14, h: 0.14, fill: { color: c, transparency: 35 }, objectName: `${p.nm}: ${nf(v, 2)} sn` })); const md = (l[2] + l[3]) / 2; vline(s, X(md), y + 0.03, rh - 0.06, c, 2.5); }
+      y += rh;
+    });
+    source(s, "24 simülasyon olayı. Süreler dedektörlerin ilk uyarısına ait; alarmın kırmızıya dönmesi daha uzun sürer.");
+    s.addNotes("[YEDEK] Kaynak: event_detection.csv (live). z-skorunun ortancaları 0,80–1,05 sn. Yeni kuralda kırmızıya ulaşmanın ortancası 2,8 sn, en uzunu 3,8 sn. İzleme programı uyarıyı pencere bittikten yaklaşık 15 ms sonra yayınlıyor. Kayıttan yeniden hesaplanan skorlar canlı skorlarla birebir aynı.");
+  }
+
+  // 22 Tüm sonuçlar
+  {
+    const s = slide("A", "A deneyinin tüm test sonuçları", B);
+    const H = (t, al = "right") => ({ text: t, options: { bold: true, color: MUTED, align: al, border: [{ type: "none" }, { type: "none" }, { type: "solid", color: HEX.ink, pt: 1.25 }, { type: "none" }] } });
+    const rows = [[H("Bölme", "left"), H("Öznitelik"), H("Model", "left"), H("Makro F1"), H("Yanlış alarm"), H("Kaçırma"), H("ROC-AUC"), H("Süre (ms)")]];
+    const mn = { dummy: "Hep “saldırı”", decision_tree: "Karar ağacı", random_forest: "Random Forest", xgboost: "XGBoost" };
+    for (const [sch, sn] of [["S1_random", "Rastgele"], ["S2_capture", "Kayda göre"]]) for (const [fs, fn] of [["F0_full", "39"], ["F1_no_window_count", "33"]]) for (const k of Object.keys(mn)) {
+      if (k === "dummy" && fn === "33") continue;
+      const m = met(sch, k, fs), best = k === "random_forest", last = k === "xgboost";
+      const bd = [{ type: "none" }, { type: "none" }, last ? { type: "solid", color: HEX.grey, pt: 0.75 } : { type: "none" }, { type: "none" }];
+      const c = (t, al = "right", o = {}) => ({ text: t, options: { align: al, border: bd, ...o } });
+      rows.push([c(sn, "left"), c(fn), c(mn[k], "left"), c(nf(m.f1_macro, 3), "right", best ? { bold: true, color: BLUE } : {}), c(nf(m.fpr, 3), "right", last ? { bold: true, color: BLUE } : {}), c(nf(m.fnr, 3)), c(nf(m.roc_auc, 3)), c(k === "dummy" ? "–" : nf(m.infer_ms_per_1k, 2))]);
+    }
+    s.addTable(rows, { x: L, y: 1.4, w: RX - L, colW: [1.5, 1.2, 2.2, 1.35, 1.55, 1.35, 1.25, 1.533], rowH: 0.335, fontSize: 14, fontFace: "Segoe UI", color: INK, valign: "middle", margin: [0.02, 0.08, 0.02, 0.08] });
+    T(s, "Mavi: o gruptaki en yüksek makro F1 ve en düşük yanlış alarm oranı. Süre: 1.000 satır için çıkarım.", L, 6.6, 11.9, 0.32, { fontSize: 14, color: MUTED });
+    s.addNotes("[YEDEK] Kaynak: metrics.csv. Yanlış alarm = FPR, kaçırma = FNR. Hiçbir öznitelik kestirme eşiğine ulaşmadığı için üçüncü öznitelik seti (F2) 33 öznitelikli setle aynı; ayrıca gösterilmedi. Süreler tek çalıştırmaya ait, yaklaşık değerlerdir.");
   }
 
   await pres.writeFile({ fileName: OUT });
   const { applyTheme } = require(process.env.PPTX_SKILL_THEME || "./apply_theme.js");
   await applyTheme(OUT, THEME);
+  // proofing language: Turkish
+  const JSZip = require("jszip"), z = await JSZip.loadAsync(fs.readFileSync(OUT));
+  for (const f of Object.keys(z.files).filter((k) => /^ppt\/(slides|slideLayouts|notesSlides)\/[^/]+\.xml$/.test(k)))
+    z.file(f, (await z.file(f).async("string")).replace(/lang="en-US"/g, 'lang="tr-TR"'));
+  fs.writeFileSync(OUT, await z.generateAsync({ type: "nodebuffer", compression: "DEFLATE" }));
   console.log("wrote", OUT);
 })().catch((e) => { console.error(e); process.exit(1); });
