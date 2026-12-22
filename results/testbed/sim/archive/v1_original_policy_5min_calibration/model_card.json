@@ -1,0 +1,148 @@
+{
+  "profile": "sim",
+  "model_id": "ef8c3ad355a3",
+  "features": [
+    "message_count",
+    "total_payload_bytes",
+    "mean_payload",
+    "std_payload",
+    "mean_iat",
+    "std_iat",
+    "unique_topics",
+    "unexpected_topic_ratio"
+  ],
+  "window_s": 5.0,
+  "step_s": 1.0,
+  "warmup_windows": 5,
+  "inactive_after_windows": 10,
+  "threshold_rel_tol": 1e-09,
+  "thresholds": {
+    "rule_allowlist": 0.0,
+    "baseline_zscore": 2.966546242123883,
+    "isolation_forest": 0.7255100200820358
+  },
+  "comparison": "alert iff score > threshold + rel_tol*max(1,|threshold|)",
+  "zero_variance_features": [
+    "unexpected_topic_ratio"
+  ],
+  "isolation_forest_features": [
+    "message_count",
+    "total_payload_bytes",
+    "mean_payload",
+    "std_payload",
+    "mean_iat",
+    "std_iat",
+    "unique_topics"
+  ],
+  "zscore": {
+    "mean": {
+      "message_count": 5.17435,
+      "total_payload_bytes": 450.664431,
+      "mean_payload": 87.219819,
+      "std_payload": 1.742512,
+      "mean_iat": 0.967306,
+      "std_iat": 0.088845,
+      "unique_topics": 1.167086,
+      "unexpected_topic_ratio": 0.0
+    },
+    "sigma_used": {
+      "message_count": 0.514991,
+      "total_payload_bytes": 38.259887,
+      "mean_payload": 1.746727,
+      "std_payload": 3.892168,
+      "mean_iat": 0.075989,
+      "std_iat": 0.097483,
+      "unique_topics": 0.373052,
+      "unexpected_topic_ratio": 1e-06
+    }
+  },
+  "imputation_medians": {
+    "message_count": 5.0,
+    "total_payload_bytes": 440.0,
+    "mean_payload": 88.0,
+    "std_payload": 0.0,
+    "mean_iat": 0.990071,
+    "std_iat": 0.052527,
+    "unique_topics": 1.0,
+    "unexpected_topic_ratio": 0.0
+  },
+  "calibration": {
+    "baseline_zscore": {
+      "threshold": 2.966546242123883,
+      "quantile": 0.99,
+      "n_calibration": 881,
+      "calibration_alert_rate": 0.009080590238365494,
+      "calibration_ties_at_threshold": 1,
+      "constant_scores": false,
+      "score_min": 0.4478881827198092,
+      "score_median": 0.6559931251508351,
+      "score_max": 3.5895445606141343
+    },
+    "isolation_forest": {
+      "threshold": 0.7255100200820358,
+      "quantile": 0.99,
+      "n_calibration": 881,
+      "calibration_alert_rate": 0.009080590238365494,
+      "calibration_ties_at_threshold": 1,
+      "constant_scores": false,
+      "score_min": 0.3666567986379698,
+      "score_median": 0.4149407727301703,
+      "score_max": 0.7435941770006514
+    },
+    "rule_allowlist": {
+      "threshold": 0.0,
+      "note": "fixed rule: alert iff >= 1 non-allowlisted message",
+      "calibration_alert_rate": 0.0
+    }
+  },
+  "training": {
+    "train_sessions": [
+      {
+        "session": "sim_train_normal",
+        "session_id": 5,
+        "kind": "sim_train_normal",
+        "duration_s": 1208.6,
+        "devices": [
+          "sim01",
+          "sim02",
+          "sim03"
+        ],
+        "windows_total": 3621,
+        "windows_used": 3579,
+        "windows_warmup": 15,
+        "windows_inactive": 0,
+        "windows_after_traffic_end": 27,
+        "window_s": 5.0,
+        "step_s": 1.0
+      }
+    ],
+    "calibration_sessions": [
+      {
+        "session": "sim_val_normal",
+        "session_id": 4,
+        "kind": "sim_val_normal",
+        "duration_s": 307.7,
+        "devices": [
+          "sim01",
+          "sim02",
+          "sim03"
+        ],
+        "windows_total": 917,
+        "windows_used": 881,
+        "windows_warmup": 15,
+        "windows_inactive": 0,
+        "windows_after_traffic_end": 21,
+        "window_s": 5.0,
+        "step_s": 1.0
+      }
+    ],
+    "n_train_windows": 3579,
+    "n_calibration_windows": 881,
+    "seed": 42,
+    "train_alert_rate": {
+      "rule_allowlist": 0.0,
+      "baseline_zscore": 0.034087734003911706,
+      "isolation_forest": 0.008102822017323274
+    }
+  }
+}

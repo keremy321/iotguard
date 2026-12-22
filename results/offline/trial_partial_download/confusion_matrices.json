@@ -1,0 +1,245 @@
+{
+  "layout": "[[TN, FP], [FN, TP]]; positive = attack",
+  "matrices": {
+    "S1_random|F0_full|dummy": [
+      [
+        0,
+        444
+      ],
+      [
+        0,
+        3571
+      ]
+    ],
+    "S1_random|F0_full|decision_tree": [
+      [
+        444,
+        0
+      ],
+      [
+        6,
+        3565
+      ]
+    ],
+    "S1_random|F0_full|random_forest": [
+      [
+        443,
+        1
+      ],
+      [
+        6,
+        3565
+      ]
+    ],
+    "S1_random|F0_full|xgboost": [
+      [
+        444,
+        0
+      ],
+      [
+        6,
+        3565
+      ]
+    ],
+    "S1_random|F1_no_window_count|dummy": [
+      [
+        0,
+        444
+      ],
+      [
+        0,
+        3571
+      ]
+    ],
+    "S1_random|F1_no_window_count|decision_tree": [
+      [
+        438,
+        6
+      ],
+      [
+        16,
+        3555
+      ]
+    ],
+    "S1_random|F1_no_window_count|random_forest": [
+      [
+        442,
+        2
+      ],
+      [
+        12,
+        3559
+      ]
+    ],
+    "S1_random|F1_no_window_count|xgboost": [
+      [
+        441,
+        3
+      ],
+      [
+        11,
+        3560
+      ]
+    ],
+    "S1_random|F2_no_shortcuts|dummy": [
+      [
+        0,
+        444
+      ],
+      [
+        0,
+        3571
+      ]
+    ],
+    "S1_random|F2_no_shortcuts|decision_tree": [
+      [
+        441,
+        3
+      ],
+      [
+        14,
+        3557
+      ]
+    ],
+    "S1_random|F2_no_shortcuts|random_forest": [
+      [
+        442,
+        2
+      ],
+      [
+        13,
+        3558
+      ]
+    ],
+    "S1_random|F2_no_shortcuts|xgboost": [
+      [
+        442,
+        2
+      ],
+      [
+        12,
+        3559
+      ]
+    ],
+    "S2_capture|F0_full|dummy": [
+      [
+        0,
+        809
+      ],
+      [
+        0,
+        4264
+      ]
+    ],
+    "S2_capture|F0_full|decision_tree": [
+      [
+        809,
+        0
+      ],
+      [
+        1,
+        4263
+      ]
+    ],
+    "S2_capture|F0_full|random_forest": [
+      [
+        807,
+        2
+      ],
+      [
+        0,
+        4264
+      ]
+    ],
+    "S2_capture|F0_full|xgboost": [
+      [
+        809,
+        0
+      ],
+      [
+        1,
+        4263
+      ]
+    ],
+    "S2_capture|F1_no_window_count|dummy": [
+      [
+        0,
+        809
+      ],
+      [
+        0,
+        4264
+      ]
+    ],
+    "S2_capture|F1_no_window_count|decision_tree": [
+      [
+        805,
+        4
+      ],
+      [
+        396,
+        3868
+      ]
+    ],
+    "S2_capture|F1_no_window_count|random_forest": [
+      [
+        806,
+        3
+      ],
+      [
+        13,
+        4251
+      ]
+    ],
+    "S2_capture|F1_no_window_count|xgboost": [
+      [
+        806,
+        3
+      ],
+      [
+        11,
+        4253
+      ]
+    ],
+    "S2_capture|F2_no_shortcuts|dummy": [
+      [
+        0,
+        809
+      ],
+      [
+        0,
+        4264
+      ]
+    ],
+    "S2_capture|F2_no_shortcuts|decision_tree": [
+      [
+        804,
+        5
+      ],
+      [
+        23,
+        4241
+      ]
+    ],
+    "S2_capture|F2_no_shortcuts|random_forest": [
+      [
+        807,
+        2
+      ],
+      [
+        10,
+        4254
+      ]
+    ],
+    "S2_capture|F2_no_shortcuts|xgboost": [
+      [
+        806,
+        3
+      ],
+      [
+        13,
+        4251
+      ]
+    ]
+  }
+}

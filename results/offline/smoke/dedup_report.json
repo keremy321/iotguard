@@ -1,0 +1,56 @@
+{
+  "clean": {
+    "rows_in": 99583,
+    "inf_per_feature": {
+      "Rate": 2
+    },
+    "nan_per_feature": {
+      "Std": 1,
+      "Variance": 1
+    },
+    "rows_with_nan_or_inf": 2,
+    "fraction_dropped": 2.008374923430706e-05,
+    "rows_out": 99581
+  },
+  "dedup": {
+    "rows_in": 99581,
+    "unique_vectors": 90527,
+    "duplicate_rows_total": 15961,
+    "duplicate_rows_redundant": 9054,
+    "duplicate_groups": 6907,
+    "duplicate_rows_by_label": {
+      "DDOS-ICMP_FLOOD": 3765,
+      "DDOS-TCP_FLOOD": 2160,
+      "DDOS-UDP_FLOOD": 2074,
+      "DDOS-SYN_FLOOD": 1668,
+      "DDOS-SYNONYMOUSIP_FLOOD": 1440,
+      "DDOS-RSTFINFLOOD": 1251,
+      "DOS-TCP_FLOOD": 1098,
+      "DDOS-PSHACK_FLOOD": 1001,
+      "DOS-UDP_FLOOD": 809,
+      "DOS-SYN_FLOOD": 674,
+      "MITM-ARPSPOOFING": 17,
+      "BENIGN": 2,
+      "MIRAI-GREETH_FLOOD": 2
+    },
+    "conflicting_label_groups": 2008,
+    "conflicting_label_rows_removed": 4907,
+    "conflicting_binary_groups": 1,
+    "conflicting_binary_rows": 3,
+    "conflicting_label_pairs": {
+      "DDOS-TCP_FLOOD | DOS-TCP_FLOOD": 629,
+      "DDOS-SYNONYMOUSIP_FLOOD | DDOS-SYN_FLOOD": 529,
+      "DDOS-UDP_FLOOD | DOS-UDP_FLOOD": 375,
+      "DDOS-SYN_FLOOD | DOS-SYN_FLOOD": 226,
+      "DDOS-SYNONYMOUSIP_FLOOD | DOS-SYN_FLOOD": 175,
+      "DDOS-SYNONYMOUSIP_FLOOD | DDOS-SYN_FLOOD | DOS-SYN_FLOOD": 73,
+      "BENIGN | MITM-ARPSPOOFING": 1
+    },
+    "rows_out": 88519
+  },
+  "binary_counts_after": {
+    "0": 2328,
+    "1": 86191
+  },
+  "peak_memory_mb": 1017.1
+}

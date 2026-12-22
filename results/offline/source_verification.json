@@ -1,0 +1,297 @@
+{
+  "n_files": 309,
+  "schema_mismatches": [],
+  "n_class_folders": 34,
+  "label_map": {
+    "Backdoor_Malware": "BACKDOOR_MALWARE",
+    "Benign_Final": "BENIGN",
+    "BrowserHijacking": "BROWSERHIJACKING",
+    "CommandInjection": "COMMANDINJECTION",
+    "DDoS-ACK_Fragmentation": "DDOS-ACK_FRAGMENTATION",
+    "DDoS-HTTP_Flood": "DDOS-HTTP_FLOOD",
+    "DDoS-ICMP_Flood": "DDOS-ICMP_FLOOD",
+    "DDoS-ICMP_Fragmentation": "DDOS-ICMP_FRAGMENTATION",
+    "DDoS-PSHACK_FLOOD": "DDOS-PSHACK_FLOOD",
+    "DDoS-RSTFINFLOOD": "DDOS-RSTFINFLOOD",
+    "DDoS-SYN_Flood": "DDOS-SYN_FLOOD",
+    "DDoS-SlowLoris": "DDOS-SLOWLORIS",
+    "DDoS-SynonymousIP_Flood": "DDOS-SYNONYMOUSIP_FLOOD",
+    "DDoS-TCP_Flood": "DDOS-TCP_FLOOD",
+    "DDoS-UDP_Flood": "DDOS-UDP_FLOOD",
+    "DDoS-UDP_Fragmentation": "DDOS-UDP_FRAGMENTATION",
+    "DNS_Spoofing": "DNS_SPOOFING",
+    "DictionaryBruteForce": "DICTIONARYBRUTEFORCE",
+    "DoS-HTTP_Flood": "DOS-HTTP_FLOOD",
+    "DoS-SYN_Flood": "DOS-SYN_FLOOD",
+    "DoS-TCP_Flood": "DOS-TCP_FLOOD",
+    "DoS-UDP_Flood": "DOS-UDP_FLOOD",
+    "MITM-ArpSpoofing": "MITM-ARPSPOOFING",
+    "Mirai-greeth_flood": "MIRAI-GREETH_FLOOD",
+    "Mirai-greip_flood": "MIRAI-GREIP_FLOOD",
+    "Mirai-udpplain": "MIRAI-UDPPLAIN",
+    "Recon-HostDiscovery": "RECON-HOSTDISCOVERY",
+    "Recon-OSScan": "RECON-OSSCAN",
+    "Recon-PingSweep": "RECON-PINGSWEEP",
+    "Recon-PortScan": "RECON-PORTSCAN",
+    "SqlInjection": "SQLINJECTION",
+    "Uploading_Attack": "UPLOADING_ATTACK",
+    "VulnerabilityScan": "VULNERABILITYSCAN",
+    "XSS": "XSS"
+  },
+  "files_per_class": {
+    "Backdoor_Malware": 1,
+    "Benign_Final": 4,
+    "BrowserHijacking": 1,
+    "CommandInjection": 1,
+    "DDoS-ACK_Fragmentation": 13,
+    "DDoS-HTTP_Flood": 1,
+    "DDoS-ICMP_Flood": 27,
+    "DDoS-ICMP_Fragmentation": 20,
+    "DDoS-PSHACK_FLOOD": 16,
+    "DDoS-RSTFINFLOOD": 16,
+    "DDoS-SYN_Flood": 16,
+    "DDoS-SlowLoris": 1,
+    "DDoS-SynonymousIP_Flood": 14,
+    "DDoS-TCP_Flood": 18,
+    "DDoS-UDP_Flood": 21,
+    "DDoS-UDP_Fragmentation": 13,
+    "DNS_Spoofing": 1,
+    "DictionaryBruteForce": 1,
+    "DoS-HTTP_Flood": 2,
+    "DoS-SYN_Flood": 8,
+    "DoS-TCP_Flood": 11,
+    "DoS-UDP_Flood": 17,
+    "MITM-ArpSpoofing": 2,
+    "Mirai-greeth_flood": 29,
+    "Mirai-greip_flood": 22,
+    "Mirai-udpplain": 25,
+    "Recon-HostDiscovery": 1,
+    "Recon-OSScan": 1,
+    "Recon-PingSweep": 1,
+    "Recon-PortScan": 1,
+    "SqlInjection": 1,
+    "Uploading_Attack": 1,
+    "VulnerabilityScan": 1,
+    "XSS": 1
+  },
+  "autocorrelation": {
+    "files_tested": 34,
+    "median_lag1_file_order": 0.5206954983285594,
+    "median_lag1_permuted": -9.974758827987653e-05,
+    "files_with_file_order_lag1_gt_0.1": 29,
+    "merged_sample_lag1": {
+      "Rate": -0.021345407278135824,
+      "IAT": 0.08408516738870465,
+      "Header_Length": -0.043811449183750836,
+      "Tot size": -0.04173538609262148,
+      "Time_To_Live": 0.00556606329302332,
+      "AVG": -0.04173538609262148
+    }
+  },
+  "window_size_by_label": {
+    "BACKDOOR_MALWARE": {
+      "share_10": 0.9996892479801118,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "BENIGN": {
+      "share_10": 0.9994125,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "BROWSERHIJACKING": {
+      "share_10": 0.9993172896398703,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "COMMANDINJECTION": {
+      "share_10": 0.9996302458864855,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "DDOS-ACK_FRAGMENTATION": {
+      "share_10": 7.214949375105219e-05,
+      "share_100": 0.9911576787102877,
+      "median": 100.0
+    },
+    "DDOS-HTTP_FLOOD": {
+      "share_10": 0.0,
+      "share_100": 0.9978,
+      "median": 100.0
+    },
+    "DDOS-ICMP_FLOOD": {
+      "share_10": 5.555555555555556e-06,
+      "share_100": 0.9992611111111112,
+      "median": 100.0
+    },
+    "DDOS-ICMP_FRAGMENTATION": {
+      "share_10": 6.502178229706952e-05,
+      "share_100": 0.9911145233653273,
+      "median": 100.0
+    },
+    "DDOS-PSHACK_FLOOD": {
+      "share_10": 6.25e-06,
+      "share_100": 0.999259375,
+      "median": 100.0
+    },
+    "DDOS-RSTFINFLOOD": {
+      "share_10": 3.125e-06,
+      "share_100": 0.999253125,
+      "median": 100.0
+    },
+    "DDOS-SYN_FLOOD": {
+      "share_10": 1.5625e-05,
+      "share_100": 0.999240625,
+      "median": 100.0
+    },
+    "DDOS-SLOWLORIS": {
+      "share_10": 5e-05,
+      "share_100": 0.99715,
+      "median": 100.0
+    },
+    "DDOS-SYNONYMOUSIP_FLOOD": {
+      "share_10": 3.5714285714285714e-06,
+      "share_100": 0.9992607142857143,
+      "median": 100.0
+    },
+    "DDOS-TCP_FLOOD": {
+      "share_10": 1.388888888888889e-05,
+      "share_100": 0.9992361111111111,
+      "median": 100.0
+    },
+    "DDOS-UDP_FLOOD": {
+      "share_10": 7.142857142857143e-06,
+      "share_100": 0.99925,
+      "median": 100.0
+    },
+    "DDOS-UDP_FRAGMENTATION": {
+      "share_10": 0.00010957531737707997,
+      "share_100": 0.9910461312086157,
+      "median": 100.0
+    },
+    "DNS_SPOOFING": {
+      "share_10": 0.9996,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "DICTIONARYBRUTEFORCE": {
+      "share_10": 0.9997703612982242,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "DOS-HTTP_FLOOD": {
+      "share_10": 2.5e-05,
+      "share_100": 0.995175,
+      "median": 100.0
+    },
+    "DOS-SYN_FLOOD": {
+      "share_10": 0.0,
+      "share_100": 0.99925,
+      "median": 100.0
+    },
+    "DOS-TCP_FLOOD": {
+      "share_10": 1.3636363636363637e-05,
+      "share_100": 0.9992318181818182,
+      "median": 100.0
+    },
+    "DOS-UDP_FLOOD": {
+      "share_10": 2.647058823529412e-05,
+      "share_100": 0.9988794117647058,
+      "median": 100.0
+    },
+    "MITM-ARPSPOOFING": {
+      "share_10": 0.9994,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "MIRAI-GREETH_FLOOD": {
+      "share_10": 6.379310344827586e-05,
+      "share_100": 0.9940827586206896,
+      "median": 100.0
+    },
+    "MIRAI-GREIP_FLOOD": {
+      "share_10": 8.102020643948601e-05,
+      "share_100": 0.9942498802058376,
+      "median": 100.0
+    },
+    "MIRAI-UDPPLAIN": {
+      "share_10": 6.261487810297118e-05,
+      "share_100": 0.9944515138661657,
+      "median": 100.0
+    },
+    "RECON-HOSTDISCOVERY": {
+      "share_10": 0.99985,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "RECON-OSSCAN": {
+      "share_10": 0.9997,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "RECON-PINGSWEEP": {
+      "share_10": 0.9995579133510168,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "RECON-PORTSCAN": {
+      "share_10": 0.9998,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "SQLINJECTION": {
+      "share_10": 0.999809342230696,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "UPLOADING_ATTACK": {
+      "share_10": 0.9992012779552716,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "VULNERABILITYSCAN": {
+      "share_10": 0.9997,
+      "share_100": 0.0,
+      "median": 10.0
+    },
+    "XSS": {
+      "share_10": 0.999479979199168,
+      "share_100": 0.0,
+      "median": 10.0
+    }
+  },
+  "merged_sample_containment": {
+    "BENIGN": {
+      "merged_rows": 24,
+      "found_in_per_pcap": 24
+    },
+    "DDOS-SLOWLORIS": {
+      "merged_rows": 2,
+      "found_in_per_pcap": 2
+    },
+    "DNS_SPOOFING": {
+      "merged_rows": 3,
+      "found_in_per_pcap": 3
+    },
+    "MITM-ARPSPOOFING": {
+      "merged_rows": 8,
+      "found_in_per_pcap": 8
+    },
+    "RECON-HOSTDISCOVERY": {
+      "merged_rows": 8,
+      "found_in_per_pcap": 8
+    },
+    "RECON-OSSCAN": {
+      "merged_rows": 2,
+      "found_in_per_pcap": 2
+    },
+    "RECON-PORTSCAN": {
+      "merged_rows": 3,
+      "found_in_per_pcap": 3
+    },
+    "VULNERABILITYSCAN": {
+      "merged_rows": 9,
+      "found_in_per_pcap": 9
+    }
+  }
+}

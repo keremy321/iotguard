@@ -1,0 +1,13 @@
+# Hardware-day overrides (physical ESP32 testbed). Everything not listed here comes from testbed.toml.
+# The monitor still connects over loopback (127.0.0.1:1883); the authenticated testbed broker
+# (configs/mosquitto/mosquitto.testbed.conf) also listens on the isolated hotspot address for the ESP32s.
+# The password is never stored here: set it in the shell first, e.g.
+#   $env:IOTGUARD_MQTT_PASSWORD = Read-Host "MQTT password"
+include = "testbed.toml"
+
+[broker]
+username = "iotguard"
+
+[simulator]
+devices = ["node02"]                     # single-ESP32 setup: node02 = DHT telemetry + button scenarios.
+                                         # With more ESP32s, add "node01" (sensor sketch); alarm display: dashboard virtual alarm (or node03)

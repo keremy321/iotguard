@@ -1,0 +1,46 @@
+{
+  "frozen_at_utc": "2026-12-04T13:11:48Z",
+  "alarm": {
+    "policy": "hybrid",
+    "yellow_consecutive": 2,
+    "red_consecutive": 3,
+    "heartbeat_s": 2.0,
+    "stale_after_s": 6.0,
+    "red_latch_s": 10.0,
+    "yellow_latch_s": 5.0
+  },
+  "detection": {
+    "model_dir": "models/testbed",
+    "results_dir": "results/testbed",
+    "calibration_quantile": 0.99,
+    "threshold_rel_tol": 1e-09,
+    "warmup_windows": 5,
+    "inactive_after_windows": 10,
+    "zscore_std_floor": 1e-06,
+    "if_n_estimators": 200,
+    "if_max_samples": 256,
+    "incident_merge_s": 5.0
+  },
+  "features": {
+    "window_s": 5.0,
+    "step_s": 1.0
+  },
+  "evaluation": {
+    "label_overlap_min": 0.5
+  },
+  "policy_definition": {
+    "rule_allowlist": "any alert -> yellow (never red by itself)",
+    "baseline_zscore / isolation_forest": "1 isolated alert -> logged only; 2 consecutive (same device, same detector) -> yellow; 3 consecutive -> red",
+    "latches": "red 10 s after last red trigger, yellow 5 s after last yellow trigger"
+  },
+  "training_session": "sim_train_normal (20 min)",
+  "calibration_session": "sim_cal_normal_20m (20 min, recorded before freezing)",
+  "evaluation_sessions_to_record": [
+    "sim_eval_04",
+    "sim_eval_05",
+    "sim_eval_06"
+  ],
+  "excluded": "sim_eval_01..03 (first iteration, original policy; sim_eval_03 affected by the ticker bug) - archived, not reused",
+  "note": "Frozen before any fresh evaluation session was recorded; no parameter is changed after seeing their results.",
+  "sha256": "2583802ae3d1d43c25a8cd53d43410718f002dd04177ba8ec83f450f5504c832"
+}

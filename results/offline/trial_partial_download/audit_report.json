@@ -1,0 +1,45 @@
+{
+  "window_size_evidence_train": {
+    "S1_random": {
+      "Benign": {
+        "rows": 2070,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "DDoS": {
+        "rows": 16637,
+        "median": 100.0,
+        "share_eq_10": 0.0,
+        "share_eq_100": 0.9983170042675963
+      },
+      "Web": {
+        "rows": 28,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      }
+    },
+    "S2_capture": {
+      "Benign": {
+        "rows": 1359,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "DDoS": {
+        "rows": 15610,
+        "median": 100.0,
+        "share_eq_10": 0.0,
+        "share_eq_100": 0.9984625240230621
+      },
+      "Web": {
+        "rows": 40,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      }
+    }
+  },
+  "peak_memory_mb": 808.9
+}

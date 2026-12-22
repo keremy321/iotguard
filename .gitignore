@@ -1,0 +1,38 @@
+# Environments
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Data, models, databases (never committed)
+data/
+models/
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+
+# Credentials
+firmware/**/secrets.h
+configs/mosquitto/passwd
+configs/mosquitto/mosquitto.testbed.conf
+.env
+.env.*
+.streamlit/secrets.toml
+*.pem
+*.key
+.claude/
+
+# Node (deck build)
+node_modules/
+
+# Large/generated scratch
+results/**/_tmp/
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

@@ -1,0 +1,33 @@
+{
+  "clean": {
+    "rows_in": 29906,
+    "inf_per_feature": {},
+    "nan_per_feature": {},
+    "rows_with_nan_or_inf": 0,
+    "fraction_dropped": 0.0,
+    "rows_out": 29906
+  },
+  "dedup": {
+    "rows_in": 29906,
+    "unique_vectors": 26765,
+    "duplicate_rows_total": 5333,
+    "duplicate_rows_redundant": 3141,
+    "duplicate_groups": 2192,
+    "duplicate_rows_by_label": {
+      "DDOS-ICMP_FLOOD": 4524,
+      "DDOS-PSHACK_FLOOD": 807,
+      "BENIGN": 2
+    },
+    "conflicting_label_groups": 0,
+    "conflicting_label_rows_removed": 0,
+    "conflicting_binary_groups": 0,
+    "conflicting_binary_rows": 0,
+    "conflicting_label_pairs": {},
+    "rows_out": 26765
+  },
+  "binary_counts_after": {
+    "0": 2958,
+    "1": 23807
+  },
+  "peak_memory_mb": 808.9
+}

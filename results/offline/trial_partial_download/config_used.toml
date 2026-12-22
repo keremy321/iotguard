@@ -1,0 +1,94 @@
+# Experiment A — offline binary intrusion detection on CICIoT2023 (revised 39-feature CSV release).
+# Every value that influences results lives here. See docs/methodology.md for the rationale.
+
+seed = 42
+n_jobs = 16                      # fixed thread count for RF / XGBoost (fair timing)
+
+[data]
+# Official host (cicresearch.ca) refused TLS handshakes from our network on 2026-12-04;
+# we use a public Hugging Face mirror of the official folder layout, pinned to a commit.
+# Provenance and verification: docs/data_provenance.md
+hf_repo = "bencorn/CIC-IoT-2023"
+hf_revision = "dac6afc7c1f6242202abf6059932e4c4d166e662"
+remote_prefix = "CSV/CSV"        # per-pcap CSV files: CSV/CSV/<class folder>/<capture>.pcap.csv
+extra_files = ["README.pdf", "CSV/CSV/README_CSV.pdf"]
+raw_dir = "data/raw/ciciot2023_hf"
+processed_dir = "C:/Users/Kerem/AppData/Local/Temp/claude/s/334462617175/scratchpad/dryrun/processed"
+benign_folder = "Benign_Final"   # folder name -> label "BENIGN"; other folders -> folder.upper()
+benign_label = "BENIGN"
+
+# The 39 features in source column order (official README.pdf feature table).
+features = [
+    "Header_Length", "Protocol Type", "Time_To_Live", "Rate",
+    "fin_flag_number", "syn_flag_number", "rst_flag_number", "psh_flag_number",
+    "ack_flag_number", "ece_flag_number", "cwr_flag_number",
+    "ack_count", "syn_count", "fin_count", "rst_count",
+    "HTTP", "HTTPS", "DNS", "Telnet", "SMTP", "SSH", "IRC", "TCP", "UDP",
+    "DHCP", "ARP", "ICMP", "IGMP", "IPv", "LLC",
+    "Tot sum", "Min", "Max", "AVG", "Std", "Tot size", "IAT", "Number", "Variance",
+]
+
+[sample]
+# Seeded Bernoulli row sampling with one uniform rate over all per-pcap files (no per-label quotas).
+profiles = { smoke = 30_000, main = 1_000_000 }
+
+[clean]
+max_nan_drop_fraction = 0.01     # if more rows than this contain NaN/inf, stop and switch to imputation
+
+[split]
+train = 0.70
+val = 0.15
+test = 0.15
+# S1_random: stratified on the 34-class label (comparable with the literature).
+# S2_capture: capture-file-disjoint; per class with >=3 files, files are assigned to splits
+#             (>=1 file in val and test); classes with <3 files stay in train only (reported).
+schemes = ["S1_random", "S2_capture"]
+capture_min_files = 3
+near_dup_sig_digits = 3
+
+[feature_sets]
+# Fixed a priori (before any test result). F1 removes features that README.pdf defines as
+# window-level totals/counts and therefore depend on the label-dependent window size
+# (10 packets for benign/most classes, 100 for DDoS/DoS/Mirai).
+F1_drop = ["Number", "Tot sum", "ack_count", "syn_count", "fin_count", "rst_count"]
+# F2 additionally removes every feature whose single-feature depth-3 tree reaches
+# validation macro-F1 >= this threshold (computed on train/val only, frozen before testing).
+shortcut_threshold = 0.95
+shortcut_tree_depth = 3
+
+[models.dummy]
+grid = [ { strategy = "most_frequent" } ]
+
+[models.decision_tree]
+grid = [
+    { max_depth = 8,  min_samples_leaf = 1 },
+    { max_depth = 8,  min_samples_leaf = 10 },
+    { max_depth = 16, min_samples_leaf = 1 },
+    { max_depth = 16, min_samples_leaf = 10 },
+    { max_depth = 0,  min_samples_leaf = 1 },   # 0 = unlimited
+    { max_depth = 0,  min_samples_leaf = 10 },
+]
+
+[models.random_forest]
+n_estimators = 200
+grid = [
+    { max_depth = 16, max_features = "sqrt" },
+    { max_depth = 16, max_features = 0.5 },
+    { max_depth = 0,  max_features = "sqrt" },
+    { max_depth = 0,  max_features = 0.5 },
+]
+
+[models.xgboost]
+n_estimators = 300
+subsample = 0.8
+colsample_bytree = 0.8
+grid = [
+    { max_depth = 6,  learning_rate = 0.1 },
+    { max_depth = 6,  learning_rate = 0.3 },
+    { max_depth = 10, learning_rate = 0.1 },
+    { max_depth = 10, learning_rate = 0.3 },
+]
+
+[evaluation]
+inference_repeats = 5
+results_dir = "C:/Users/Kerem/AppData/Local/Temp/claude/s/334462617175/scratchpad/dryrun/results"

@@ -1,0 +1,80 @@
+{
+  "clean": {
+    "rows_in": 1000862,
+    "inf_per_feature": {
+      "Rate": 20
+    },
+    "nan_per_feature": {
+      "Std": 14,
+      "Variance": 14
+    },
+    "rows_with_nan_or_inf": 20,
+    "fraction_dropped": 1.9982774848080954e-05,
+    "rows_out": 1000842
+  },
+  "dedup": {
+    "rows_in": 1000842,
+    "unique_vectors": 694046,
+    "duplicate_rows_total": 402665,
+    "duplicate_rows_redundant": 306796,
+    "duplicate_groups": 95869,
+    "duplicate_rows_by_label": {
+      "DDOS-ICMP_FLOOD": 84772,
+      "DDOS-UDP_FLOOD": 55807,
+      "DDOS-TCP_FLOOD": 48296,
+      "DDOS-RSTFINFLOOD": 40629,
+      "DDOS-SYNONYMOUSIP_FLOOD": 38022,
+      "DDOS-SYN_FLOOD": 37934,
+      "DDOS-PSHACK_FLOOD": 34056,
+      "DOS-TCP_FLOOD": 25391,
+      "DOS-UDP_FLOOD": 21005,
+      "DOS-SYN_FLOOD": 15845,
+      "MITM-ARPSPOOFING": 449,
+      "MIRAI-UDPPLAIN": 138,
+      "MIRAI-GREETH_FLOOD": 118,
+      "DNS_SPOOFING": 53,
+      "BENIGN": 43,
+      "MIRAI-GREIP_FLOOD": 42,
+      "RECON-OSSCAN": 18,
+      "RECON-HOSTDISCOVERY": 17,
+      "RECON-PORTSCAN": 17,
+      "VULNERABILITYSCAN": 5,
+      "BROWSERHIJACKING": 3,
+      "DDOS-ACK_FRAGMENTATION": 2,
+      "DDOS-ICMP_FRAGMENTATION": 2,
+      "BACKDOOR_MALWARE": 1
+    },
+    "conflicting_label_groups": 32215,
+    "conflicting_label_rows_removed": 172448,
+    "conflicting_binary_groups": 22,
+    "conflicting_binary_rows": 131,
+    "conflicting_label_pairs": {
+      "DDOS-TCP_FLOOD | DOS-TCP_FLOOD": 10045,
+      "DDOS-UDP_FLOOD | DOS-UDP_FLOOD": 7413,
+      "DDOS-SYNONYMOUSIP_FLOOD | DDOS-SYN_FLOOD": 6300,
+      "DDOS-SYNONYMOUSIP_FLOOD | DDOS-SYN_FLOOD | DOS-SYN_FLOOD": 4224,
+      "DDOS-SYN_FLOOD | DOS-SYN_FLOOD": 2512,
+      "DDOS-SYNONYMOUSIP_FLOOD | DOS-SYN_FLOOD": 1664,
+      "BENIGN | MITM-ARPSPOOFING": 15,
+      "DNS_SPOOFING | MITM-ARPSPOOFING": 11,
+      "RECON-OSSCAN | RECON-PORTSCAN": 9,
+      "MITM-ARPSPOOFING | RECON-HOSTDISCOVERY": 7,
+      "BENIGN | MITM-ARPSPOOFING | RECON-HOSTDISCOVERY": 2,
+      "MITM-ARPSPOOFING | RECON-OSSCAN": 1,
+      "BENIGN | DNS_SPOOFING": 1,
+      "BACKDOOR_MALWARE | BENIGN": 1,
+      "MITM-ARPSPOOFING | VULNERABILITYSCAN": 1,
+      "MITM-ARPSPOOFING | RECON-HOSTDISCOVERY | RECON-OSSCAN": 1,
+      "BROWSERHIJACKING | MITM-ARPSPOOFING": 1,
+      "BROWSERHIJACKING | MITM-ARPSPOOFING | RECON-HOSTDISCOVERY": 1,
+      "DNS_SPOOFING | VULNERABILITYSCAN": 1,
+      "BENIGN | VULNERABILITYSCAN": 1
+    },
+    "rows_out": 661831
+  },
+  "binary_counts_after": {
+    "0": 23365,
+    "1": 638466
+  },
+  "peak_memory_mb": 2176.1
+}

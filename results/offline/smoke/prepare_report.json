@@ -1,0 +1,54 @@
+{
+  "profile": "smoke",
+  "n_files": 309,
+  "total_rows_full_dataset": 46649056,
+  "target_rows": 100000,
+  "sampling_rate": 0.0021436661011961316,
+  "sampled_rows": 99583,
+  "malformed_rows_skipped_full_dataset": 4,
+  "malformed_rows": [
+    {
+      "path": "CSV/CSV/DDoS-SynonymousIP_Flood/DDoS-SynonymousIP_Flood4.pcap.csv",
+      "line": null,
+      "expected_columns": 39,
+      "actual_columns": 18,
+      "text": "20.0,6,64.0,31495.862431478563,0.0,1.0,0.0,0.0,0.0,0.0,0.0,0,100,0,0,0.0,0.0,"
+    },
+    {
+      "path": "CSV/CSV/DoS-UDP_Flood/DoS-UDP_Flood7.pcap.csv",
+      "line": null,
+      "expected_columns": 39,
+      "actual_columns": 33,
+      "text": "8.0,17,64.0,15253.123863553714,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0,0,0,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,0.0,1"
+    },
+    {
+      "path": "CSV/CSV/DoS-UDP_Flood/DoS-UDP_Flood8.pcap.csv",
+      "line": null,
+      "expected_columns": 39,
+      "actual_columns": 35,
+      "text": "8.16,17,71.0,14609.209334726576,0.0,0.01,0.0,0.01,0.01,0.0,0.0,1,1,0,0,0.01,0.01,0.0,0.0,0.0,0.0,0.0,0.02,0.93,0.0,0.01,"
+    },
+    {
+      "path": "CSV/CSV/DoS-UDP_Flood/DoS-UDP_Flood9.pcap.csv",
+      "line": null,
+      "expected_columns": 39,
+      "actual_columns": 4,
+      "text": "8.0,17,64.0,9808.369"
+    }
+  ],
+  "sampled_binary_counts": {
+    "0": 2330,
+    "1": 97253
+  },
+  "sampled_category_counts": {
+    "DDoS": 72243,
+    "DoS": 16889,
+    "Mirai": 5622,
+    "Benign": 2330,
+    "Recon": 1430,
+    "Spoofing": 976,
+    "Web": 57,
+    "BruteForce": 36
+  },
+  "peak_memory_mb": 956.5
+}

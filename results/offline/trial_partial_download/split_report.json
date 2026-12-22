@@ -1,0 +1,183 @@
+{
+  "capture_split": {
+    "train_only_labels": [
+      "BACKDOOR_MALWARE",
+      "BROWSERHIJACKING",
+      "COMMANDINJECTION",
+      "DDOS-HTTP_FLOOD"
+    ],
+    "file_assignment": {
+      "CSV/CSV/Backdoor_Malware/Backdoor_Malware.pcap.csv": "train",
+      "CSV/CSV/Benign_Final/BenignTraffic.pcap.csv": "train",
+      "CSV/CSV/Benign_Final/BenignTraffic1.pcap.csv": "test",
+      "CSV/CSV/Benign_Final/BenignTraffic2.pcap.csv": "val",
+      "CSV/CSV/Benign_Final/BenignTraffic3.pcap.csv": "train",
+      "CSV/CSV/BrowserHijacking/BrowserHijacking.pcap.csv": "train",
+      "CSV/CSV/CommandInjection/CommandInjection.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation1.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation10.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation11.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation12.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation2.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation3.pcap.csv": "test",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation4.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation5.pcap.csv": "train",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation6.pcap.csv": "val",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation7.pcap.csv": "val",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation8.pcap.csv": "test",
+      "CSV/CSV/DDoS-ACK_Fragmentation/DDoS-ACK_Fragmentation9.pcap.csv": "train",
+      "CSV/CSV/DDoS-HTTP_Flood/DDoS-HTTP_Flood-.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood1.pcap.csv": "test",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood10.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood11.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood12.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood13.pcap.csv": "val",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood14.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood15.pcap.csv": "val",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood16.pcap.csv": "test",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood17.pcap.csv": "test",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood19.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood2.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood20.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood21.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood22.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood23.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood25.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood26.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood4.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood5.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood6.pcap.csv": "val",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood7.pcap.csv": "test",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood8.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Flood/DDoS-ICMP_Flood9.pcap.csv": "val",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation1.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation10.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation11.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation12.pcap.csv": "test",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation13.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation14.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation15.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation16.pcap.csv": "val",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation17.pcap.csv": "val",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation18.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation19.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation2.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation3.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation4.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation5.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation6.pcap.csv": "train",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation7.pcap.csv": "test",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation8.pcap.csv": "val",
+      "CSV/CSV/DDoS-ICMP_Fragmentation/DDoS-ICMP_Fragmentation9.pcap.csv": "test",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood.pcap.csv": "train",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood1.pcap.csv": "train",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood10.pcap.csv": "val",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood11.pcap.csv": "train",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood12.pcap.csv": "val",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood13.pcap.csv": "test",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood15.pcap.csv": "train",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood4.pcap.csv": "train",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood5.pcap.csv": "train",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood6.pcap.csv": "test",
+      "CSV/CSV/DDoS-PSHACK_FLOOD/DDoS-PSHACK_Flood7.pcap.csv": "train"
+    }
+  },
+  "checks": {
+    "S1_random": {
+      "exact_overlap": {
+        "train-val": 0,
+        "train-test": 0,
+        "val-test": 0
+      },
+      "near_duplicate": {
+        "val": {
+          "rows": 4015,
+          "rows_with_rounded_match_in_train": 1755,
+          "share": 0.43711083437110837,
+          "share_benign": 0.0
+        },
+        "test": {
+          "rows": 4015,
+          "rows_with_rounded_match_in_train": 1723,
+          "share": 0.4291407222914072,
+          "share_benign": 0.0
+        }
+      },
+      "sig_digits": 3
+    },
+    "S2_capture": {
+      "exact_overlap": {
+        "train-val": 0,
+        "train-test": 0,
+        "val-test": 0
+      },
+      "near_duplicate": {
+        "val": {
+          "rows": 4683,
+          "rows_with_rounded_match_in_train": 1872,
+          "share": 0.3997437540038437,
+          "share_benign": 0.0
+        },
+        "test": {
+          "rows": 5073,
+          "rows_with_rounded_match_in_train": 1998,
+          "share": 0.39384979302188056,
+          "share_benign": 0.0
+        }
+      },
+      "sig_digits": 3
+    }
+  },
+  "summary": {
+    "S1_random": {
+      "train": {
+        "rows": 18735,
+        "benign_rows": 2070,
+        "benign_share": 0.11048839071257005,
+        "labels_present": 9,
+        "max_abs_category_share_deviation_vs_paper": 0.17329901169241807
+      },
+      "val": {
+        "rows": 4015,
+        "benign_rows": 444,
+        "benign_share": 0.11058530510585306,
+        "labels_present": 9,
+        "max_abs_category_share_deviation_vs_paper": 0.17329901169241807
+      },
+      "test": {
+        "rows": 4015,
+        "benign_rows": 444,
+        "benign_share": 0.11058530510585306,
+        "labels_present": 9,
+        "max_abs_category_share_deviation_vs_paper": 0.17329901169241807
+      }
+    },
+    "S2_capture": {
+      "train": {
+        "rows": 17009,
+        "benign_rows": 1359,
+        "benign_share": 0.0798988770650832,
+        "labels_present": 9,
+        "max_abs_category_share_deviation_vs_paper": 0.18981945786372367
+      },
+      "val": {
+        "rows": 4683,
+        "benign_rows": 790,
+        "benign_share": 0.16869528080290414,
+        "labels_present": 5,
+        "max_abs_category_share_deviation_vs_paper": 0.17329901169241807
+      },
+      "test": {
+        "rows": 5073,
+        "benign_rows": 809,
+        "benign_share": 0.15947171299034102,
+        "labels_present": 5,
+        "max_abs_category_share_deviation_vs_paper": 0.17329901169241807
+      }
+    }
+  },
+  "peak_memory_mb": 808.9
+}

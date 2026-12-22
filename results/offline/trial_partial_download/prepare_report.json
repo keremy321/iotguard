@@ -1,0 +1,18 @@
+{
+  "profile": "smoke",
+  "n_files": 76,
+  "total_rows_full_dataset": 11037670,
+  "target_rows": 30000,
+  "sampling_rate": 0.0027179649328164367,
+  "sampled_rows": 29906,
+  "sampled_binary_counts": {
+    "0": 2959,
+    "1": 26947
+  },
+  "sampled_category_counts": {
+    "DDoS": 26907,
+    "Benign": 2959,
+    "Web": 40
+  },
+  "peak_memory_mb": 798.8
+}

@@ -1,0 +1,19 @@
+# Streamlit settings for the IoTGuard dashboard (dark SOC theme). Started by the launcher with
+# --server.address 127.0.0.1, so the dashboard is reachable from this machine only.
+[theme]
+base = "dark"
+primaryColor = "#4c9be8"
+backgroundColor = "#0d1117"
+secondaryBackgroundColor = "#161b22"
+textColor = "#e6edf3"
+font = "sans serif"
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

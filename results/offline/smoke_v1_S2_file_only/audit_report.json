@@ -1,0 +1,105 @@
+{
+  "window_size_evidence_train": {
+    "S1_random": {
+      "Benign": {
+        "rows": 1630,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "BruteForce": {
+        "rows": 26,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "DDoS": {
+        "rows": 44352,
+        "median": 100.0,
+        "share_eq_10": 2.2546897546897547e-05,
+        "share_eq_100": 0.998669733044733
+      },
+      "DoS": {
+        "rows": 10304,
+        "median": 100.0,
+        "share_eq_10": 0.0,
+        "share_eq_100": 0.999126552795031
+      },
+      "Mirai": {
+        "rows": 3935,
+        "median": 100.0,
+        "share_eq_10": 0.00025412960609911054,
+        "share_eq_100": 0.9944091486658195
+      },
+      "Recon": {
+        "rows": 1002,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "Spoofing": {
+        "rows": 673,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "Web": {
+        "rows": 41,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      }
+    },
+    "S2_capture": {
+      "Benign": {
+        "rows": 1072,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "BruteForce": {
+        "rows": 36,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "DDoS": {
+        "rows": 44793,
+        "median": 100.0,
+        "share_eq_10": 2.232491683968477e-05,
+        "share_eq_100": 0.9986605049896189
+      },
+      "DoS": {
+        "rows": 9758,
+        "median": 100.0,
+        "share_eq_10": 0.0,
+        "share_eq_100": 0.9991801598688256
+      },
+      "Mirai": {
+        "rows": 3992,
+        "median": 100.0,
+        "share_eq_10": 0.000250501002004008,
+        "share_eq_100": 0.9944889779559118
+      },
+      "Recon": {
+        "rows": 1430,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "Spoofing": {
+        "rows": 963,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "Web": {
+        "rows": 57,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      }
+    }
+  },
+  "peak_memory_mb": 1106.0
+}

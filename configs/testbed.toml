@@ -1,0 +1,95 @@
+# Experiment B — MQTT testbed configuration (simulator, monitor, features).
+# All anomaly scenarios are bounded (see [limits]) and target only our own local/isolated broker.
+
+seed = 42
+
+[broker]
+host = "127.0.0.1"            # local development: loopback only (configs/mosquitto/mosquitto.local.conf)
+port = 1883
+keepalive_s = 30
+username = ""                 # empty = anonymous (loopback dev broker only)
+password_env = "IOTGUARD_MQTT_PASSWORD"   # password is read from this environment variable, never stored here
+
+[storage]
+db_path = "data/testbed/iotguard.db"
+
+[topics]
+device_prefix = "iotguard/dev"          # iotguard/dev/<device_id>/<suffix>
+control_prefix = "iotguard/control"     # iotguard/control/<device_id>/scenario  (ground truth only)
+alarm_topic = "iotguard/alarm/state"
+allowed_suffixes = ["telemetry", "status"]
+monitor_subscription = "#"              # everything except $SYS, so foreign topics are seen too
+
+[features]
+window_s = 5.0
+step_s = 1.0
+
+[limits]                                 # hard safety bounds, enforced when scenarios are built
+max_rate_hz = 50.0
+max_payload_bytes = 4096
+max_scenario_duration_s = 60.0
+
+[simulator]
+devices = ["sim01", "sim02", "sim03"]
+telemetry_interval_s = 1.0
+telemetry_jitter_s = 0.1                 # uniform +/- jitter around the interval
+status_interval_s = 30.0
+
+[simulator.eval]
+warmup_s = 60.0                          # normal-only period at session start
+gap_s = 60.0                             # normal-only period after each injected scenario
+repeats_per_scenario = 2                 # every scenario is injected this many times per eval session
+
+[scenarios.high_rate]
+duration_s = 20.0
+rate_hz = 20.0
+
+[scenarios.large_payload]
+duration_s = 20.0
+payload_min_bytes = 1500
+payload_max_bytes = 3000
+
+[scenarios.unexpected_topic]
+duration_s = 20.0
+rate_hz = 1.0                            # extra messages on non-allowlisted topics (normal telemetry continues)
+suffixes = ["cmd/exec", "config/dump", "debug/shell", "ota/upload"]
+
+[scenarios.irregular_interval]
+duration_s = 30.0
+burst_size = 5
+burst_gap_s = 0.05
+pause_min_s = 4.0
+pause_max_s = 7.0
+
+[service]                                # simulator service (dashboard / launcher demo): continuous normal traffic
+control_port = 18900                     # control channel, bound to 127.0.0.1 only, token in data/run/sim_service.json
+segment_s = 60.0                         # normal traffic is generated in seeded segments of this length
+lead_s = 2.0                             # a requested scenario starts this long after it is accepted
+cooldown_s = 30.0                        # normal-only time after a scenario before the next one is accepted (no overlap)
+max_duration_s = 7200.0                  # hard bound on one service run
+max_scenarios = 60                       # hard bound on scenarios per run
+
+# ---------------------------------------------------------------- Phase 3A: detection and alarm
+[detection]
+model_dir = "models/testbed"             # <model_dir>/<profile>/detectors.joblib  (git-ignored; profiles: sim, hw)
+results_dir = "results/testbed"          # <results_dir>/<profile>/                 (model card, evaluation, figures)
+calibration_quantile = 0.99              # threshold = this empirical quantile of held-out normal scores
+threshold_rel_tol = 1e-9                 # alert iff score > threshold + rel_tol * max(1, |threshold|)
+warmup_windows = 5                       # first windows after a device (re)appears are partial: not scored
+inactive_after_windows = 10              # >= this many consecutive empty windows (silence >= 14 s): device inactive, not scored
+zscore_std_floor = 1e-6                  # sigma used when a feature has (near-)zero variance in training
+if_n_estimators = 200
+if_max_samples = 256
+incident_merge_s = 5.0                   # alerts of one (device, detector) closer than this form one incident
+
+[alarm]
+policy = "hybrid"                        # hybrid (frozen, see methodology B.10) | original (first Phase 3A iteration)
+yellow_consecutive = 2                   # hybrid: z-score / IF alerts in a row on one device -> yellow
+red_consecutive = 3                      # hybrid: z-score / IF alerts in a row on one device -> red (rule alert -> yellow at once)
+heartbeat_s = 2.0                        # monitor publishes the alarm state at least this often
+stale_after_s = 6.0                      # subscribers treat the state as stale after this long without a live message
+red_latch_s = 10.0                       # red stays on for this long after the last red trigger
+yellow_latch_s = 5.0                     # yellow stays on for this long after the last yellow trigger
+
+[evaluation]
+label_overlap_min = 0.5                  # window is anomalous if >= this share of it overlaps the device's scenario

@@ -1,0 +1,105 @@
+{
+  "window_size_evidence_train": {
+    "S1_random": {
+      "Benign": {
+        "rows": 16355,
+        "median": 10.0,
+        "share_eq_10": 0.9994497095689392,
+        "share_eq_100": 0.0
+      },
+      "BruteForce": {
+        "rows": 198,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "DDoS": {
+        "rows": 312701,
+        "median": 100.0,
+        "share_eq_10": 9.593829249027026e-06,
+        "share_eq_100": 0.9983178819383373
+      },
+      "DoS": {
+        "rows": 76842,
+        "median": 100.0,
+        "share_eq_10": 2.6027432914291665e-05,
+        "share_eq_100": 0.9986205460555425
+      },
+      "Mirai": {
+        "rows": 39421,
+        "median": 100.0,
+        "share_eq_10": 0.0001268359503817762,
+        "share_eq_100": 0.9940133431419802
+      },
+      "Recon": {
+        "rows": 10398,
+        "median": 10.0,
+        "share_eq_10": 0.9997114829774957,
+        "share_eq_100": 0.0
+      },
+      "Spoofing": {
+        "rows": 6988,
+        "median": 10.0,
+        "share_eq_10": 0.999570692615913,
+        "share_eq_100": 0.0
+      },
+      "Web": {
+        "rows": 378,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      }
+    },
+    "S2_capture": {
+      "Benign": {
+        "rows": 10435,
+        "median": 10.0,
+        "share_eq_10": 0.9992333493052228,
+        "share_eq_100": 0.0
+      },
+      "BruteForce": {
+        "rows": 197,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      },
+      "DDoS": {
+        "rows": 317280,
+        "median": 100.0,
+        "share_eq_10": 1.8910741301059e-05,
+        "share_eq_100": 0.998291729702471
+      },
+      "DoS": {
+        "rows": 72412,
+        "median": 100.0,
+        "share_eq_10": 1.3809865768104734e-05,
+        "share_eq_100": 0.9986604430204938
+      },
+      "Mirai": {
+        "rows": 39801,
+        "median": 100.0,
+        "share_eq_10": 0.00012562498429687696,
+        "share_eq_100": 0.9941710007286249
+      },
+      "Recon": {
+        "rows": 10356,
+        "median": 10.0,
+        "share_eq_10": 0.9996137504828119,
+        "share_eq_100": 0.0
+      },
+      "Spoofing": {
+        "rows": 6918,
+        "median": 10.0,
+        "share_eq_10": 0.9995663486556808,
+        "share_eq_100": 0.0
+      },
+      "Web": {
+        "rows": 385,
+        "median": 10.0,
+        "share_eq_10": 1.0,
+        "share_eq_100": 0.0
+      }
+    }
+  },
+  "peak_memory_mb": 2176.1
+}

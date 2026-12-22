@@ -1,0 +1,33 @@
+# Mosquitto 2.x — ISOLATED TESTBED broker (ESP32 nodes). Copy to mosquitto.testbed.conf (git-ignored)
+# and replace <TESTBED_IP> with the laptop's address on the isolated testbed Wi-Fi
+# (Windows Mobile Hotspot is normally 192.168.137.1). Never bind 0.0.0.0.
+#
+# Create the password file (git-ignored) once:
+#   & "C:\Program Files\mosquitto\mosquitto_passwd.exe" -c configs\mosquitto\passwd iotguard
+#
+# Opening TCP 1883 in Windows Firewall for the testbed subnet requires the user's explicit permission
+# (see docs/hardware_day.md, step 3.4); it is never done automatically by this project.
+
+per_listener_settings true
+
+listener 1883 127.0.0.1
+protocol mqtt
+allow_anonymous false
+password_file configs/mosquitto/passwd
+
+listener 1883 <TESTBED_IP>
+protocol mqtt
+allow_anonymous false
+password_file configs/mosquitto/passwd
+
+persistence false
+log_dest stdout
+log_type error
+log_type warning
+log_type notice
+log_type information
+connection_messages true
+
+max_packet_size 8192
+max_inflight_messages 20
+max_queued_messages 1000

@@ -1,0 +1,36 @@
+{
+  "started_utc": "2026-12-04T10:42:02+00:00",
+  "finished_utc": "2026-12-04T10:42:29+00:00",
+  "profile": "smoke",
+  "seed": 42,
+  "n_jobs": 16,
+  "label_encoding": {
+    "0": "benign",
+    "1": "attack (positive)"
+  },
+  "scale_pos_weight": {
+    "S1_random": {
+      "n_benign_train": 2070,
+      "n_attack_train": 16665,
+      "scale_pos_weight": 0.12421242124212421
+    },
+    "S2_capture": {
+      "n_benign_train": 1359,
+      "n_attack_train": 15650,
+      "scale_pos_weight": 0.0868370607028754
+    }
+  },
+  "feature_sets_sha256": "54126a309c891a3623dd3b8ef03137f53c104351277d3fa431d4c3c10eb574a4",
+  "config_sha256": "68f1e0b1dfa2ea4866010c48b146a5a1aa6ab51e639985ae4e7751cf34471a6c",
+  "environment": {
+    "python": "3.14.0",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+    "logical_cpus": 20,
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "sklearn": "1.9.1",
+    "xgboost": "3.4.1"
+  },
+  "peak_memory_mb": 808.9
+}

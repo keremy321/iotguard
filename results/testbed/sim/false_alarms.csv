@@ -1,0 +1,17 @@
+mode,context,detector,n_windows,false_alert_windows,rate,false_alert_incidents,device_hours,incidents_per_device_hour
+live,normal_period,rule_allowlist,4448,0,0.0,0,1.2355555555555555,0.0
+live,normal_period,baseline_zscore,4448,2,0.0004496402877697842,2,1.2355555555555555,1.6187050359712232
+live,normal_period,isolation_forest,4448,45,0.010116906474820143,25,1.2355555555555555,20.23381294964029
+live,normal_period,any_detector,4448,45,0.010116906474820143,25,1.2355555555555555,20.23381294964029
+live,unaffected_device_during_scenario,rule_allowlist,1320,0,0.0,0,0.36666666666666664,0.0
+live,unaffected_device_during_scenario,baseline_zscore,1320,0,0.0,0,0.36666666666666664,0.0
+live,unaffected_device_during_scenario,isolation_forest,1320,5,0.003787878787878788,5,0.36666666666666664,13.636363636363637
+live,unaffected_device_during_scenario,any_detector,1320,5,0.003787878787878788,5,0.36666666666666664,13.636363636363637
+replay,normal_period,rule_allowlist,4448,0,0.0,0,1.2355555555555555,0.0
+replay,normal_period,baseline_zscore,4448,2,0.0004496402877697842,2,1.2355555555555555,1.6187050359712232
+replay,normal_period,isolation_forest,4448,45,0.010116906474820143,25,1.2355555555555555,20.23381294964029
+replay,normal_period,any_detector,4448,45,0.010116906474820143,25,1.2355555555555555,20.23381294964029
+replay,unaffected_device_during_scenario,rule_allowlist,1320,0,0.0,0,0.36666666666666664,0.0
+replay,unaffected_device_during_scenario,baseline_zscore,1320,0,0.0,0,0.36666666666666664,0.0
+replay,unaffected_device_during_scenario,isolation_forest,1320,5,0.003787878787878788,5,0.36666666666666664,13.636363636363637
+replay,unaffected_device_during_scenario,any_detector,1320,5,0.003787878787878788,5,0.36666666666666664,13.636363636363637
